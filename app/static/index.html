@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#090b10" />
+  <meta name="description" content="课程演示用的暗色模拟行情终端。报价和日 K 来自同一份固定数据。" />
+  <title>纸带 · 模拟行情终端</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <p class="brand-kicker">MOCK TAPE</p>
+          <h1>纸带</h1>
+        </div>
+      </div>
+      <p class="brand-sub">模拟行情终端</p>
+      <div class="top-status">
+        <span class="demo-badge" data-source-badge>模拟行情 / DEMO</span>
+        <span id="health" class="health">正在检查服务</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="search-panel">
+      <form id="search-form" role="search">
+        <label for="symbol-input">代码或名称</label>
+        <div class="search-row">
+          <div class="combo">
+            <input id="symbol-input" name="symbol" type="search" inputmode="search" autocomplete="off" spellcheck="false" placeholder="SH600519 或 茅台" aria-autocomplete="list" aria-controls="suggestions" aria-expanded="false" />
+            <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
+          </div>
+          <button id="search-button" type="submit">查询</button>
+        </div>
+      </form>
+      <p class="hint">回车查询。演示代码都带市场前缀，避免 000001 这类代码无法区分交易所。</p>
+      <div id="shortcuts" class="shortcuts" aria-label="演示标的"></div>
+    </section>
+
+    <div id="banner" class="banner" hidden role="alert">
+      <p id="banner-text"></p>
+      <div id="banner-actions"></div>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <section id="quote" class="quote" data-state="loading" aria-live="polite">
+      <div class="quote-layout">
+        <div>
+          <div class="name-row">
+            <h2 id="quote-name">—</h2>
+            <span id="quote-symbol" class="symbol"></span>
+            <span id="quote-kind" class="tag"></span>
+          </div>
+          <p class="demo-line">
+            <span class="demo-badge" data-source-badge>模拟行情 / DEMO</span>
+            <span id="quote-session">等待读取</span>
+          </p>
+          <p id="quote-price" class="price flat">—</p>
+          <p id="quote-change" class="change flat">—</p>
+        </div>
+        <dl class="stats">
+          <div><dt>开盘</dt><dd id="stat-open">—</dd></div>
+          <div><dt>昨收</dt><dd id="stat-prev">—</dd></div>
+          <div><dt>最高</dt><dd id="stat-high">—</dd></div>
+          <div><dt>最低</dt><dd id="stat-low">—</dd></div>
+          <div><dt>成交量</dt><dd id="stat-volume">—</dd></div>
+          <div><dt>更新时间</dt><dd id="stat-time">—</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="chart-panel" aria-labelledby="chart-title">
+      <div class="chart-head">
+        <div>
+          <h2 id="chart-title">日 K</h2>
+          <p id="readout" class="readout">移动到图上查看单日开高低收</p>
+        </div>
+        <div class="ranges" role="group" aria-label="时间范围">
+          <button type="button" data-range="1M" aria-pressed="true">1M</button>
+          <button type="button" data-range="3M" aria-pressed="false">3M</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="chart" role="img" aria-label="历史日 K 与成交量"></canvas>
+      </div>
+      <p class="chart-note">红涨绿跌。最新一根 K 线的开高低收和成交量，与上方报价来自同一份数据。</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span class="demo-badge" data-source-badge>模拟行情 / DEMO</span>
+      <p>价格、涨跌和走势使用固定种子生成，重复查询不会跳变。本页不是实时行情，也不构成投资建议。</p>
+    </div>
+  </footer>
+  <noscript><p class="noscript">需要启用 JavaScript 才能查询行情。页面数据仍是模拟行情。</p></noscript>
+  <script src="/static/app.js"></script>
+</body>
+</html>
