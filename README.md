@@ -1,3 +1,14 @@
+---
+title: 纸带
+emoji: 📈
+colorFrom: gray
+colorTo: yellow
+sdk: gradio
+sdk_version: 5.49.1
+app_file: tape.py
+short_description: 输入股票代码，查看模拟报价和预测
+---
+
 # 纸带 · 模拟行情终端
 
 课程演示用的行情查询网页。浏览器输入股票代码，FastAPI 返回固定的模拟报价和日 K，页面展示名称、涨跌和走势。当前没有接入真实行情，也不调用外部模型接口。
@@ -61,7 +72,9 @@ curl http://127.0.0.1:8000/api/v1/stocks/SH600519/prediction
 
 ## 部署
 
-应用是单体服务：FastAPI 同时提供页面和 JSON，浏览器与接口同源。
+线上空间：<https://huggingface.co/spaces/Mrianda/stock-quote-demo>。构建完成后页面在 <https://mrianada-stock-quote-demo.hf.space>。
+
+应用是单体服务：FastAPI 同时提供页面和 JSON，浏览器与接口同源。Space 使用 `tape.py` 启动同一套页面。
 
 Render 可用仓库里的 `render.yaml`。构建命令：
 
