@@ -72,7 +72,7 @@ curl http://127.0.0.1:8000/api/v1/stocks/SH600519/prediction
 
 ## 部署
 
-线上空间：<https://huggingface.co/spaces/Mrianda/stock-quote-demo>。构建完成后页面在 <https://mrianada-stock-quote-demo.hf.space>。
+线上空间：<https://huggingface.co/spaces/Mrianda/stock-quote-demo>。构建完成后页面在 <https://mrianda-stock-quote-demo.hf.space>。
 
 应用是单体服务：FastAPI 同时提供页面和 JSON，浏览器与接口同源。Space 使用 `tape.py` 启动同一套页面。
 
