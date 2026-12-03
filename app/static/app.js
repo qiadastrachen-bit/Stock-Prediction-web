@@ -3,20 +3,29 @@
 const COLOR = { up: "#ff5c61", down: "#2fbf71", flat: "#9aa3b5" };
 const DEFAULT_SYMBOL = "SH000001";
 
+const DIRECTION_LABEL = { up: "看多", down: "看空", flat: "中性" };
+const CONFIDENCE_LABEL = { low: "低", medium: "中", high: "高" };
+
 const state = {
   symbol: DEFAULT_SYMBOL,
   range: "1M",
+  view: "candle",
   quote: null,
   history: null,
+  prediction: null,
   composing: false,
 };
 
-let token = 0;
+let symbolToken = 0;
+let historyToken = 0;
+let predictionToken = 0;
 let chartPlot = null;
 let activeIndex = null;
 let lastDrawKey = "";
 let suggestTimer = 0;
 let suggestController = null;
+let suggestIndex = -1;
+const busy = { symbol: false, history: false };
 
 const input = document.querySelector("#symbol-input");
 const form = document.querySelector("#search-form");
@@ -44,14 +53,32 @@ const statTime = document.querySelector("#stat-time");
 const readout = document.querySelector("#readout");
 const canvas = document.querySelector("#chart");
 const rangeButtons = [...document.querySelectorAll("[data-range]")];
+const viewButtons = [...document.querySelectorAll("[data-view]")];
+const predictionSection = document.querySelector("#prediction");
+const predictionDirection = document.querySelector("#prediction-direction");
+const predictionChange = document.querySelector("#prediction-change");
+const predictionClose = document.querySelector("#prediction-close");
+const predictionBand = document.querySelector("#prediction-band");
+const predictionAsof = document.querySelector("#prediction-asof");
+const predictionTarget = document.querySelector("#prediction-target");
+const predictionSummary = document.querySelector("#prediction-summary");
+const predictionConfidenceLine = document.querySelector("#prediction-confidence-line");
+const predictionJump = document.querySelector("#prediction-jump");
+const board = document.querySelector("#board");
+const predictionReasons = document.querySelector("#prediction-reasons");
+const predictionMethodText = document.querySelector("#prediction-method-text");
+const predictionActions = document.querySelector("#prediction-actions");
 
-function nextToken() {
-  token += 1;
-  return token;
-}
-
-function isCurrent(id) {
-  return id === token;
+function refreshBusy() {
+  const waiting = busy.symbol || busy.history;
+  document.body.classList.toggle("is-loading", waiting);
+  searchButton.disabled = waiting;
+  rangeButtons.forEach((button) => {
+    button.disabled = waiting;
+  });
+  viewButtons.forEach((button) => {
+    button.disabled = waiting;
+  });
 }
 
 function fmt(value) {
@@ -156,17 +183,16 @@ function showBanner(message, { retry = false, symbols = [], warn = false } = {})
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = `${item.symbol} ${item.name}`;
-    button.addEventListener("click", () => loadSymbol(item.symbol));
+    button.addEventListener("click", () => {
+      hideSuggestions();
+      loadSymbol(item.symbol);
+    });
     bannerActions.append(button);
   });
 }
 
-function setBusy(busy) {
-  document.body.classList.toggle("is-loading", busy);
-  searchButton.disabled = busy;
-  rangeButtons.forEach((button) => {
-    button.disabled = busy;
-  });
+function setBusy() {
+  refreshBusy();
 }
 
 function setText(node, value) {
@@ -207,7 +233,7 @@ function renderQuote(quote) {
   setText(quoteName, quote.name);
   setText(quoteSymbol, quote.symbol);
   setText(quoteKind, quote.kind === "index" ? "指数" : "股票");
-  setText(quoteSession, `截至 ${fmtClock(quote.updated_at)} · source: ${quote.source}`);
+  setText(quoteSession, `模拟收盘日 ${fmtClock(quote.updated_at)}`);
   setText(quotePrice, fmt(quote.price));
   quotePrice.className = `price ${dir}`;
   setText(quoteChange, `${fmtSigned(quote.change)}    ${fmtSigned(quote.change_percent)}%`);
@@ -266,7 +292,13 @@ function drawChart() {
   const width = wrap.clientWidth;
   const height = wrap.clientHeight;
   const points = state.history && state.history.points ? state.history.points : [];
-  const drawKey = [width, height, state.symbol, state.range, activeIndex, points.length].join(":");
+  const forecast = state.prediction && state.prediction.symbol === state.symbol ? state.prediction : null;
+  const drawKey = [
+    width, height, state.symbol, state.range, state.view, activeIndex, points.length,
+    forecast ? forecast.predicted_close : "",
+    forecast ? forecast.low : "",
+    forecast ? forecast.high : "",
+  ].join(":");
   if (drawKey === lastDrawKey) return;
   lastDrawKey = drawKey;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -294,14 +326,28 @@ function drawChart() {
   const volH = Math.max(52, Math.round(height * 0.22));
   const priceH = height - pad.t - pad.b - gap - volH;
   const volTop = pad.t + priceH + gap;
+  const ma5 = movingAverage(points, 5);
+  const ma20 = movingAverage(points, 20);
   let min = Infinity;
   let max = -Infinity;
   let maxVol = 1;
-  points.forEach((point) => {
+  points.forEach((point, index) => {
     min = Math.min(min, point.low);
     max = Math.max(max, point.high);
+    if (ma5[index] != null) {
+      min = Math.min(min, ma5[index]);
+      max = Math.max(max, ma5[index]);
+    }
+    if (ma20[index] != null) {
+      min = Math.min(min, ma20[index]);
+      max = Math.max(max, ma20[index]);
+    }
     maxVol = Math.max(maxVol, point.volume);
   });
+  if (forecast) {
+    min = Math.min(min, forecast.low);
+    max = Math.max(max, forecast.high);
+  }
   const span = max - min || 1;
   min -= span * 0.08;
   max += span * 0.08;
@@ -339,14 +385,41 @@ function drawChart() {
   ctx.moveTo(pad.l, volTop - gap / 2);
   ctx.lineTo(width - pad.r, volTop - gap / 2);
   ctx.stroke();
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillText(fmtVol(maxVol), pad.l, volTop + 2);
+
+  if (forecast) {
+    const yHigh = yPrice(forecast.high);
+    const yLow = yPrice(forecast.low);
+    const yPred = yPrice(forecast.predicted_close);
+    ctx.fillStyle = "rgba(226,177,90,0.12)";
+    ctx.fillRect(pad.l, Math.min(yHigh, yLow), plotW, Math.max(1, Math.abs(yLow - yHigh)));
+    ctx.save();
+    ctx.strokeStyle = "#e2b15a";
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(pad.l, yPred);
+    ctx.lineTo(width - pad.r, yPred);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = "#e2b15a";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("预测", pad.l + 4, yPred - 2);
+  }
 
   points.forEach((point, index) => {
     const prev = index > 0 ? points[index - 1] : null;
     const tone = candleTone(point, prev);
     const x = pad.l + slot * index + slot / 2;
     const color = COLOR[tone];
-    ctx.strokeStyle = color;
     ctx.fillStyle = color;
+    ctx.globalAlpha = 0.8;
+    ctx.fillRect(x - candleW / 2, yVol(point.volume), candleW, volTop + volH - yVol(point.volume));
+    ctx.globalAlpha = 1;
+    if (state.view === "line") return;
+    ctx.strokeStyle = color;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(x, yPrice(point.high));
@@ -355,18 +428,46 @@ function drawChart() {
     const top = yPrice(Math.max(point.open, point.close));
     const bottom = yPrice(Math.min(point.open, point.close));
     ctx.fillRect(x - candleW / 2, top, candleW, Math.max(1, bottom - top));
-    ctx.globalAlpha = 0.8;
-    ctx.fillRect(x - candleW / 2, yVol(point.volume), candleW, volTop + volH - yVol(point.volume));
-    ctx.globalAlpha = 1;
   });
 
+  if (state.view === "line") {
+    ctx.beginPath();
+    ctx.strokeStyle = "#d7deea";
+    ctx.lineWidth = 1.6;
+    points.forEach((point, index) => {
+      const x = pad.l + slot * index + slot / 2;
+      const y = yPrice(point.close);
+      if (index === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+
+  strokeSeries(ctx, ma5, "#e2b15a", yPrice, pad, slot);
+  strokeSeries(ctx, ma20, "#c8cdd8", yPrice, pad, slot);
+
+  const lastIndex = points.length - 1;
+  const lastX = pad.l + slot * lastIndex + slot / 2;
+  ctx.fillStyle = "#e2b15a";
+  ctx.beginPath();
+  ctx.arc(lastX, yPrice(points[lastIndex].close), 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.fillStyle = COLOR.flat;
-  ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   const ticks = [...new Set([0, Math.floor((points.length - 1) / 2), points.length - 1])];
   ticks.forEach((index) => {
-    const x = pad.l + slot * index + slot / 2;
-    ctx.fillText(points[index].time.slice(5), x, height - 8);
+    const label = points[index].time.slice(5);
+    if (index === 0) {
+      ctx.textAlign = "left";
+      ctx.fillText(label, pad.l, height - 8);
+    } else if (index === points.length - 1) {
+      ctx.textAlign = "right";
+      ctx.fillText(label, width - pad.r, height - 8);
+    } else {
+      ctx.textAlign = "center";
+      ctx.fillText(label, pad.l + slot * index + slot / 2, height - 8);
+    }
   });
 
   const hoverIndex = activeIndex != null && points[activeIndex] ? activeIndex : null;
@@ -385,7 +486,38 @@ function drawChart() {
   chartPlot = { pad, slot, points };
   const shown = hoverIndex == null ? points.length - 1 : hoverIndex;
   renderReadout(points[shown], shown > 0 ? points[shown - 1] : null);
-  canvas.setAttribute("aria-label", `${state.quote ? state.quote.name : state.symbol} ${state.range} 日K与成交量，模拟数据`);
+  const viewLabel = state.view === "line" ? "收盘线" : "日K";
+  canvas.setAttribute("aria-label", `${state.quote ? state.quote.name : state.symbol} ${state.range} ${viewLabel}与成交量，模拟数据`);
+}
+
+function movingAverage(points, period) {
+  const values = new Array(points.length).fill(null);
+  let sum = 0;
+  for (let index = 0; index < points.length; index += 1) {
+    sum += Number(points[index].close);
+    if (index >= period) sum -= Number(points[index - period].close);
+    if (index >= period - 1) values[index] = sum / period;
+  }
+  return values;
+}
+
+function strokeSeries(ctx, values, color, yPrice, pad, slot) {
+  ctx.beginPath();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.25;
+  let started = false;
+  values.forEach((value, index) => {
+    if (value == null) return;
+    const x = pad.l + slot * index + slot / 2;
+    const y = yPrice(value);
+    if (!started) {
+      ctx.moveTo(x, y);
+      started = true;
+    } else {
+      ctx.lineTo(x, y);
+    }
+  });
+  if (started) ctx.stroke();
 }
 
 function hoverFromEvent(event) {
@@ -405,6 +537,138 @@ function syncRangeButtons() {
   });
 }
 
+function syncViewButtons() {
+  viewButtons.forEach((button) => {
+    button.setAttribute("aria-pressed", button.dataset.view === state.view ? "true" : "false");
+  });
+  const title = document.querySelector("#chart-title");
+  if (title) title.textContent = state.view === "line" ? "收盘线" : "日 K";
+}
+
+function readView() {
+  try {
+    return sessionStorage.getItem("tape-chart-view") === "line" ? "line" : "candle";
+  } catch {
+    return "candle";
+  }
+}
+
+function rememberView(view) {
+  state.view = view === "line" ? "line" : "candle";
+  try {
+    sessionStorage.setItem("tape-chart-view", state.view);
+  } catch {
+    /* 隐私模式写不进去时，本次页面仍然记住选择。 */
+  }
+  syncViewButtons();
+  drawChart();
+}
+
+function renderJump(prediction) {
+  if (!predictionJump) return;
+  if (!prediction) {
+    predictionJump.hidden = true;
+    predictionJump.textContent = "";
+    return;
+  }
+  const dir = DIRECTION_LABEL[prediction.direction] || "中性";
+  const confidence = CONFIDENCE_LABEL[prediction.confidence] || prediction.confidence;
+  predictionJump.hidden = false;
+  predictionJump.textContent = `下一交易日 ${fmt(prediction.predicted_close)} · ${dir} · 置信度${confidence}`;
+}
+
+function renderPredictionPending() {
+  predictionSection.dataset.state = "loading";
+  predictionDirection.textContent = "…";
+  predictionDirection.className = "prediction-direction flat";
+  predictionChange.textContent = "…";
+  predictionChange.className = "change flat";
+  predictionConfidenceLine.textContent = "";
+  predictionSummary.textContent = "";
+  [predictionClose, predictionBand, predictionAsof, predictionTarget].forEach((node) => {
+    node.textContent = "…";
+  });
+  predictionReasons.replaceChildren();
+  predictionActions.replaceChildren();
+  renderJump(null);
+}
+
+function renderPredictionEmpty(message = "没有可展示的模拟预测") {
+  predictionSection.dataset.state = "empty";
+  predictionDirection.textContent = "—";
+  predictionDirection.className = "prediction-direction flat";
+  predictionChange.textContent = "—";
+  predictionChange.className = "change flat";
+  predictionConfidenceLine.textContent = message;
+  predictionSummary.textContent = "";
+  [predictionClose, predictionBand, predictionAsof, predictionTarget].forEach((node) => {
+    node.textContent = "—";
+  });
+  predictionReasons.replaceChildren();
+  predictionActions.replaceChildren();
+  renderJump(null);
+}
+
+function renderPrediction(prediction) {
+  const dir = prediction.direction === "up" || prediction.direction === "down" ? prediction.direction : "flat";
+  predictionSection.dataset.state = "ready";
+  predictionDirection.textContent = DIRECTION_LABEL[dir];
+  predictionDirection.className = `prediction-direction ${dir}`;
+  predictionChange.textContent = `${fmtSigned(prediction.change)}    ${fmtSigned(prediction.change_percent)}%`;
+  predictionChange.className = `change ${dir}`;
+  predictionConfidenceLine.textContent = dir === "flat"
+    ? "变动小于 0.15% 的中性阈值"
+    : `置信度${CONFIDENCE_LABEL[prediction.confidence] || prediction.confidence}`;
+  predictionSummary.textContent = prediction.summary || "";
+  predictionClose.textContent = fmt(prediction.predicted_close);
+  predictionBand.textContent = `${fmt(prediction.low)} – ${fmt(prediction.high)}`;
+  predictionAsof.textContent = prediction.as_of;
+  predictionTarget.textContent = prediction.target_date;
+  predictionReasons.replaceChildren();
+  (prediction.reasons || []).forEach((reason) => {
+    const item = document.createElement("li");
+    item.textContent = reason;
+    predictionReasons.append(item);
+  });
+  predictionActions.replaceChildren();
+  renderJump(prediction);
+  drawChart();
+}
+
+function renderPredictionError(error) {
+  renderPredictionEmpty(error.message || "预测暂时不可用");
+  predictionSection.dataset.state = "error";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "重试预测";
+  button.addEventListener("click", () => loadPrediction(state.symbol));
+  predictionActions.replaceChildren(button);
+}
+
+function predictionMatchesQuote(prediction, quote) {
+  return Boolean(prediction && quote)
+    && near(prediction.last_close, quote.price)
+    && prediction.as_of === quote.session_date;
+}
+
+async function loadPrediction(symbol) {
+  const current = ++predictionToken;
+  renderPredictionPending();
+  try {
+    const prediction = await api(`/api/v1/stocks/${encodeURIComponent(symbol)}/prediction`);
+    if (current !== predictionToken || symbol !== state.symbol) return;
+    state.prediction = prediction;
+    renderPrediction(prediction);
+    if (state.quote && !predictionMatchesQuote(prediction, state.quote)) {
+      showBanner("预测和报价不是同一份数据，请重试。", { retry: true });
+    }
+  } catch (error) {
+    if (current !== predictionToken || symbol !== state.symbol) return;
+    state.prediction = null;
+    renderPredictionError(error);
+  }
+}
+
 function syncUrl() {
   const url = new URL(location.href);
   url.searchParams.set("symbol", state.symbol);
@@ -413,7 +677,7 @@ function syncUrl() {
 }
 
 function markActiveChip(symbol) {
-  document.querySelectorAll(".chip").forEach((chip) => {
+  document.querySelectorAll(".chip, .board-row").forEach((chip) => {
     const on = chip.dataset.symbol === symbol;
     chip.classList.toggle("is-active", on);
     if (on) chip.setAttribute("aria-current", "true");
@@ -443,6 +707,17 @@ function hideSuggestions() {
   suggestions.hidden = true;
   suggestions.replaceChildren();
   input.setAttribute("aria-expanded", "false");
+  suggestIndex = -1;
+}
+
+function markSuggest() {
+  const buttons = [...suggestions.querySelectorAll("button")];
+  buttons.forEach((button, index) => {
+    const on = index === suggestIndex;
+    button.classList.toggle("is-active", on);
+    button.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  if (buttons[suggestIndex]) buttons[suggestIndex].scrollIntoView({ block: "nearest" });
 }
 
 function renderSuggestions(items) {
@@ -456,6 +731,7 @@ function renderSuggestions(items) {
     option.setAttribute("role", "option");
     const button = document.createElement("button");
     button.type = "button";
+    button.dataset.symbol = item.symbol;
     button.textContent = `${item.symbol}  ${item.name}`;
     button.addEventListener("mousedown", (event) => {
       event.preventDefault();
@@ -466,6 +742,7 @@ function renderSuggestions(items) {
     option.append(button);
     suggestions.append(option);
   });
+  suggestIndex = -1;
   suggestions.hidden = false;
   input.setAttribute("aria-expanded", "true");
 }
@@ -501,22 +778,23 @@ async function resolveInput(raw) {
   if (data.results.length === 1) return data.results[0].symbol;
   if (data.results.length > 1) {
     renderSuggestions(data.results);
-    showBanner("匹配到多个演示标的，请从列表中选择。", { warn: true });
+    showBanner("匹配到多个演示标的，请从列表中选择。", { warn: true, symbols: data.results });
     return null;
   }
   return upper;
 }
 
 async function loadHistory(range) {
-  const current = nextToken();
+  const current = ++historyToken;
   const previous = state.range;
   state.range = range;
   syncRangeButtons();
-  setBusy(true);
+  busy.history = true;
+  refreshBusy();
   statusNode.textContent = `正在读取 ${state.symbol} ${range} …`;
   try {
     const history = await api(`/api/v1/stocks/${encodeURIComponent(state.symbol)}/history?range=${encodeURIComponent(range)}`);
-    if (!isCurrent(current)) return;
+    if (current !== historyToken) return;
     state.history = history;
     activeIndex = null;
     drawChart();
@@ -528,34 +806,47 @@ async function loadHistory(range) {
       clearBanner();
     }
   } catch (error) {
-    if (!isCurrent(current)) return;
+    if (current !== historyToken) return;
     state.range = previous;
     syncRangeButtons();
     statusNode.textContent = "";
     showBanner(error.message, { retry: true, warn: error.kind === "not_found" });
   } finally {
-    if (isCurrent(current)) setBusy(false);
+    if (current === historyToken) {
+      busy.history = false;
+      refreshBusy();
+    }
   }
 }
 
 async function loadSymbol(symbol) {
   const code = String(symbol || "").trim().toUpperCase();
   if (!code) return;
-  const current = nextToken();
+  const current = ++symbolToken;
+  historyToken += 1;
+  predictionToken += 1;
   state.symbol = code;
   input.value = code;
   activeIndex = null;
-  setBusy(true);
+  busy.symbol = true;
+  busy.history = false;
+  refreshBusy();
   clearBanner();
   statusNode.textContent = `正在读取 ${code} …`;
   renderPending(code);
+  renderPredictionPending();
   markActiveChip(code);
   try {
-    const [quote, history] = await Promise.all([
-      api(`/api/v1/stocks/${encodeURIComponent(code)}/quote`),
-      api(`/api/v1/stocks/${encodeURIComponent(code)}/history?range=${encodeURIComponent(state.range)}`),
+    const encoded = encodeURIComponent(code);
+    const [quote, history, predictionOutcome] = await Promise.all([
+      api(`/api/v1/stocks/${encoded}/quote`),
+      api(`/api/v1/stocks/${encoded}/history?range=${encodeURIComponent(state.range)}`),
+      api(`/api/v1/stocks/${encoded}/prediction`).then(
+        (data) => ({ ok: true, data }),
+        (error) => ({ ok: false, error }),
+      ),
     ]);
-    if (!isCurrent(current)) return;
+    if (current !== symbolToken) return;
     state.quote = quote;
     state.history = history;
     state.symbol = quote.symbol;
@@ -567,11 +858,26 @@ async function loadSymbol(symbol) {
     if (!consistent(quote, history)) {
       showBanner("报价和 K 线不是同一份数据，请重试。", { retry: true });
     }
+    if (predictionOutcome.ok) {
+      state.prediction = predictionOutcome.data;
+      renderPrediction(predictionOutcome.data);
+      if (!predictionMatchesQuote(predictionOutcome.data, quote)) {
+        showBanner("预测和报价不是同一份数据，请重试。", { retry: true });
+      }
+    } else if (predictionOutcome.error.kind === "not_found") {
+      state.prediction = null;
+      renderPredictionEmpty();
+    } else {
+      state.prediction = null;
+      renderPredictionError(predictionOutcome.error);
+    }
   } catch (error) {
-    if (!isCurrent(current)) return;
+    if (current !== symbolToken) return;
     state.quote = null;
     state.history = null;
+    state.prediction = null;
     renderEmpty(code);
+    renderPredictionEmpty();
     drawChart();
     statusNode.textContent = "";
     const symbols = error.detail && Array.isArray(error.detail.supported) ? error.detail.supported : [];
@@ -581,7 +887,10 @@ async function loadSymbol(symbol) {
       warn: error.kind === "not_found",
     });
   } finally {
-    if (isCurrent(current)) setBusy(false);
+    if (current === symbolToken) {
+      busy.symbol = false;
+      refreshBusy();
+    }
   }
 }
 
@@ -598,6 +907,67 @@ async function checkHealth() {
   }
 }
 
+async function loadBoard() {
+  try {
+    const data = await api("/api/v1/stocks/search?q=");
+    const listings = data.results || [];
+    const rows = await Promise.all(listings.map(async (item) => {
+      const encoded = encodeURIComponent(item.symbol);
+      const [quote, prediction] = await Promise.all([
+        api(`/api/v1/stocks/${encoded}/quote`).catch(() => null),
+        api(`/api/v1/stocks/${encoded}/prediction`).catch(() => null),
+      ]);
+      return { item, quote, prediction };
+    }));
+    board.replaceChildren();
+    const head = document.createElement("div");
+    head.className = "board-head";
+    ["名称", "最新价", "涨跌", "预测", "预测变动"].forEach((label) => {
+      const cell = document.createElement("span");
+      cell.textContent = label;
+      head.append(cell);
+    });
+    board.append(head);
+    rows.forEach(({ item, quote, prediction }) => {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "board-row";
+      row.dataset.symbol = item.symbol;
+      const name = document.createElement("span");
+      name.className = "board-name";
+      name.textContent = item.name;
+      const price = document.createElement("span");
+      price.textContent = quote ? fmt(quote.price) : "—";
+      const change = document.createElement("span");
+      if (quote) {
+        change.className = direction(quote.change);
+        change.textContent = `${fmtSigned(quote.change_percent)}%`;
+      } else {
+        change.textContent = "—";
+      }
+      const forecastDir = document.createElement("span");
+      const forecastChange = document.createElement("span");
+      if (prediction) {
+        const tone = prediction.direction === "up" || prediction.direction === "down" ? prediction.direction : "flat";
+        forecastDir.className = tone;
+        forecastDir.textContent = DIRECTION_LABEL[tone] || "中性";
+        forecastChange.className = tone;
+        forecastChange.textContent = `${fmtSigned(prediction.change_percent)}%`;
+      } else {
+        forecastDir.textContent = "—";
+        forecastChange.textContent = "—";
+      }
+      row.append(name, price, change, forecastDir, forecastChange);
+      row.addEventListener("click", () => loadSymbol(item.symbol));
+      board.append(row);
+    });
+    board.hidden = rows.length === 0;
+    markActiveChip(state.symbol);
+  } catch {
+    board.hidden = true;
+  }
+}
+
 async function loadShortcuts() {
   try {
     const data = await api("/api/v1/stocks/search?q=");
@@ -610,10 +980,18 @@ async function loadShortcuts() {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  hideSuggestions();
+  const chosen = suggestions.hidden ? null : suggestions.querySelector("button.is-active");
+  if (chosen && chosen.dataset.symbol) {
+    hideSuggestions();
+    await loadSymbol(chosen.dataset.symbol);
+    return;
+  }
   try {
     const symbol = await resolveInput(input.value);
-    if (symbol) await loadSymbol(symbol);
+    if (symbol) {
+      hideSuggestions();
+      await loadSymbol(symbol);
+    }
   } catch (error) {
     showBanner(error.message || "行情服务暂时不可用，请重试。", { retry: true });
   }
@@ -641,15 +1019,39 @@ input.addEventListener("focus", () => {
 });
 
 input.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") hideSuggestions();
+  const options = [...suggestions.querySelectorAll("button")];
+  if (event.key === "Escape") {
+    hideSuggestions();
+    return;
+  }
+  if (suggestions.hidden || !options.length) return;
+  if (event.key === "ArrowDown") {
+    event.preventDefault();
+    suggestIndex = (suggestIndex + 1) % options.length;
+    markSuggest();
+  } else if (event.key === "ArrowUp") {
+    event.preventDefault();
+    suggestIndex = (suggestIndex - 1 + options.length) % options.length;
+    markSuggest();
+  } else if (event.key === "Enter" && suggestIndex >= 0) {
+    event.preventDefault();
+    const symbol = options[suggestIndex].dataset.symbol;
+    hideSuggestions();
+    loadSymbol(symbol);
+  }
 });
 
 input.addEventListener("blur", () => {
-  window.setTimeout(hideSuggestions, 140);
+  window.setTimeout(() => {
+    const next = document.activeElement;
+    if (next && (next.closest(".combo") || next.id === "search-button" || next.closest("#banner"))) return;
+    hideSuggestions();
+  }, 140);
 });
 
 document.addEventListener("click", (event) => {
-  if (!event.target.closest(".combo")) hideSuggestions();
+  if (event.target.closest(".combo") || event.target.closest("#search-button") || event.target.closest("#banner")) return;
+  hideSuggestions();
 });
 
 document.addEventListener("keydown", (event) => {
@@ -667,6 +1069,13 @@ rangeButtons.forEach((button) => {
   });
 });
 
+viewButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    if (button.dataset.view === state.view) return;
+    rememberView(button.dataset.view);
+  });
+});
+
 canvas.addEventListener("pointermove", (event) => {
   if (event.pointerType === "touch") return;
   hoverFromEvent(event);
@@ -674,7 +1083,8 @@ canvas.addEventListener("pointermove", (event) => {
 
 canvas.addEventListener("pointerdown", hoverFromEvent);
 
-canvas.addEventListener("pointerleave", () => {
+canvas.addEventListener("pointerleave", (event) => {
+  if (event.pointerType === "touch") return;
   if (activeIndex == null) return;
   activeIndex = null;
   drawChart();
@@ -688,8 +1098,11 @@ if ("ResizeObserver" in window) {
 }
 
 const params = new URLSearchParams(location.search);
-state.range = params.get("range") === "3M" ? "3M" : "1M";
+state.range = ["1M", "3M", "6M"].includes(params.get("range")) ? params.get("range") : "1M";
+state.view = readView();
 syncRangeButtons();
+syncViewButtons();
 checkHealth();
 loadShortcuts();
+loadBoard();
 loadSymbol(params.get("symbol") || DEFAULT_SYMBOL);

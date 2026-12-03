@@ -46,15 +46,17 @@ python3 -m venv .venv
 | `GET /api/v1/health` | 服务状态，`source` 为 `mock` |
 | `GET /api/v1/stocks/search?q=` | 按代码或名称搜索，空查询返回全部演示标的 |
 | `GET /api/v1/stocks/{symbol}/quote` | 报价、涨跌额、涨跌幅、开高低和成交量 |
-| `GET /api/v1/stocks/{symbol}/history?range=1M` | 日 K，`range` 只接受 `1M` 或 `3M` |
+| `GET /api/v1/stocks/{symbol}/history?range=1M` | 日 K，`range` 接受 `1M`、`3M`、`6M` |
+| `GET /api/v1/stocks/{symbol}/prediction` | 下一交易日的规则预测。`summary` 是完整说明，`target_date` 是预测交易日 |
 
-历史点按时间升序，字段为 `time`、`open`、`high`、`low`、`close`、`volume`。报价的最新价等于该标的日 K 最后一根的收盘价。响应都包含 `source: "mock"` 和 `is_mock: true`。
+历史点按时间升序，字段为 `time`、`open`、`high`、`low`、`close`、`volume`。报价的最新价等于该标的日 K 最后一根的收盘价。预测使用其中近 3 个月的收盘价，不另生成价格。响应都包含 `source: "mock"` 和 `is_mock: true`。
 
 示例：
 
 ```text
 curl http://127.0.0.1:8000/api/v1/stocks/SH600519/quote
-curl "http://127.0.0.1:8000/api/v1/stocks/SH600519/history?range=3M"
+curl "http://127.0.0.1:8000/api/v1/stocks/SH600519/history?range=6M"
+curl http://127.0.0.1:8000/api/v1/stocks/SH600519/prediction
 ```
 
 ## 部署

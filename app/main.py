@@ -11,7 +11,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app.market_data import AS_OF, MockMarketAdapter, UnknownSymbolError
+from app.market_data import AS_OF, RANGES, MockMarketAdapter, UnknownSymbolError
+from app.prediction import forecast_from_candles
 
 logger = logging.getLogger("app")
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -86,8 +87,29 @@ class HistoryResponse(BaseModel):
     market: str
     kind: str
     currency: str
-    range: str = Field(description="1M 或 3M")
+    range: str = Field(description="1M、3M 或 6M")
     points: list[CandleResponse]
+
+
+class PredictionResponse(BaseModel):
+    source: str
+    is_mock: bool
+    symbol: str
+    name: str
+    as_of: str
+    horizon: str
+    direction: str
+    predicted_close: float
+    low: float
+    high: float
+    last_close: float
+    change: float
+    change_percent: float
+    confidence: str
+    method: str
+    reasons: list[str]
+    target_date: str
+    summary: str
 
 
 app = FastAPI(
@@ -186,11 +208,16 @@ def quote(symbol: str):
 
 
 @app.get("/api/v1/stocks/{symbol}/history", response_model=HistoryResponse, summary="查询日 K")
-def history(symbol: str, range: str = Query("1M", description="1M 或 3M")):
-    if range not in {"1M", "3M"}:
+def history(symbol: str, range: str = Query("1M", description="1M、3M 或 6M")):
+    if range not in RANGES:
         raise HTTPException(
             status_code=422,
-            detail={"message": "range 仅支持 1M 或 3M", "range": range, "source": "mock", "is_mock": True},
+            detail={
+                "message": "range 仅支持 1M、3M 或 6M",
+                "range": range,
+                "source": "mock",
+                "is_mock": True,
+            },
         )
     try:
         data = adapter.history(symbol, range)
@@ -199,3 +226,15 @@ def history(symbol: str, range: str = Query("1M", description="1M 或 3M")):
     payload = asdict(data)
     payload["range"] = payload.pop("range_key")
     return HistoryResponse(**_mock_payload(payload))
+
+
+@app.get("/api/v1/stocks/{symbol}/prediction", response_model=PredictionResponse, summary="查询下一交易日预测")
+def prediction(symbol: str):
+    try:
+        series = adapter.history(symbol, "3M")
+    except UnknownSymbolError as exc:
+        raise _not_found(exc.symbol) from exc
+    forecast = forecast_from_candles(series.points)
+    return PredictionResponse(
+        **_mock_payload({"symbol": series.symbol, "name": series.name, **asdict(forecast)})
+    )

@@ -16,8 +16,8 @@ TZ = timezone(timedelta(hours=8))
 # 固定最后交易日，避免同一代码在不同日期打开时走势整体平移。
 AS_OF = date(2026, 12, 1)
 SESSION_CLOSE = (15, 0)
-RANGES = {"1M": 22, "3M": 66}
-FULL_RANGE = "3M"
+RANGES = {"1M": 22, "3M": 66, "6M": 132}
+FULL_RANGE = "6M"
 
 
 @dataclass(frozen=True)
