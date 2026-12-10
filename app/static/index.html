@@ -21,6 +21,7 @@
       </div>
       <p class="brand-sub">模拟行情终端</p>
       <div class="top-status">
+        <a class="top-link" href="#intel">场外信息</a>
         <span class="demo-badge" data-source-badge>模拟行情 / DEMO</span>
         <span id="health" class="health">正在检查服务</span>
       </div>
@@ -128,12 +129,56 @@
       </details>
       <div id="prediction-actions" class="prediction-actions"></div>
     </section>
+
+    <section id="intel" class="intel" aria-labelledby="intel-title">
+      <div class="intel-head">
+        <div>
+          <h2 id="intel-title">场外信息</h2>
+        </div>
+        <div class="intel-toolbar">
+          <div class="ranges" role="group" aria-label="来源">
+            <button type="button" data-intel-source="all" aria-pressed="true">全部</button>
+            <button type="button" data-intel-source="eastmoney_news" aria-pressed="false">新闻</button>
+            <button type="button" data-intel-source="cninfo_ann" aria-pressed="false">公告</button>
+          </div>
+          <label class="intel-select" for="intel-scope">
+            影响范围
+            <select id="intel-scope">
+              <option value="all">全部</option>
+              <option value="stock">个股</option>
+              <option value="industry">行业</option>
+              <option value="market">大盘</option>
+              <option value="unknown">待判</option>
+            </select>
+          </label>
+          <div class="ranges" role="group" aria-label="排序">
+            <button type="button" data-intel-sort="hot" aria-pressed="true">相关性优先</button>
+            <button type="button" data-intel-sort="time" aria-pressed="false">按时间</button>
+          </div>
+          <label class="intel-toggle">
+            <input id="intel-raw-toggle" type="checkbox" />
+            显示原始未清洗文本
+          </label>
+        </div>
+      </div>
+      <form id="intel-form" class="intel-form" role="search" aria-label="场外信息查询">
+        <input id="intel-query" name="query" type="search" maxlength="40" required aria-label="股票代码或关键词"
+               autocomplete="off" placeholder="股票代码或关键词" />
+        <button id="intel-fetch" type="submit">立即抓取</button>
+        <label class="intel-toggle">
+          <input id="intel-snapshot" type="checkbox" />
+          使用本地快照（600519）
+        </label>
+      </form>
+      <p id="intel-meta" class="intel-meta" role="status"></p>
+      <ul id="intel-list" class="intel-list"></ul>
+    </section>
   </main>
 
   <footer>
     <div class="wrap footer-inner">
       <span class="demo-badge" data-source-badge>模拟行情 / DEMO</span>
-      <p>价格、涨跌、走势和预测使用同一条固定日 K。预测是规则估算，不是投资建议。本页也不是实时行情。</p>
+      <p>价格、涨跌、走势和预测使用同一条固定日 K。预测为规则估算，仅供课程演示。</p>
     </div>
   </footer>
   <noscript><p class="noscript">需要启用 JavaScript 才能查询行情。页面数据仍是模拟行情。</p></noscript>

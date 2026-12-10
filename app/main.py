@@ -7,10 +7,13 @@ from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from app.intel.adapter import UpstreamError
+from app.intel.service import fetch_and_store, read_intel
 from app.market_data import AS_OF, RANGES, MockMarketAdapter, UnknownSymbolError
 from app.prediction import forecast_from_candles
 
@@ -112,11 +115,24 @@ class PredictionResponse(BaseModel):
     summary: str
 
 
+class IntelFetchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=40)
+    source: str = "all"
+    limit: int = Field(default=15, ge=10, le=30)
+    snapshot: bool = False
+
+
 app = FastAPI(
     title="模拟行情终端",
     version="1.0.0",
     default_response_class=UTF8JSONResponse,
     description="课程演示用行情查询。当前数据源为固定种子的模拟行情。",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
@@ -141,8 +157,11 @@ def _not_found(symbol: str) -> HTTPException:
 @app.middleware("http")
 async def mark_mock_responses(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith("/api/"):
+    if request.url.path.startswith("/api/v1"):
         response.headers["X-Data-Source"] = "mock"
+        response.headers["Cache-Control"] = "no-store"
+    elif request.url.path.startswith("/api/intel"):
+        response.headers["X-Data-Source"] = "ashare-intel"
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -238,3 +257,33 @@ def prediction(symbol: str):
     return PredictionResponse(
         **_mock_payload({"symbol": series.symbol, "name": series.name, **asdict(forecast)})
     )
+
+
+@app.post("/api/intel/fetch", summary="抓取并入库场外信息")
+def intel_fetch(body: IntelFetchRequest):
+    try:
+        return fetch_and_store(body.query, source=body.source, limit=body.limit, snapshot=body.snapshot)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail={"message": str(exc)}) from exc
+    except (UpstreamError, OSError) as exc:
+        logger.warning("intel fetch failed: %s", exc)
+        message = str(exc) if isinstance(exc, UpstreamError) else "无法读取本地新闻快照。"
+        raise HTTPException(status_code=502, detail={"message": message}) from exc
+
+
+@app.get("/api/intel", summary="读取已入库的场外信息")
+def intel_list(
+    query: str = Query(..., min_length=1, max_length=40),
+    source: str = Query("all"),
+    sort: str = Query("time"),
+    scope: str = Query("all"),
+):
+    if sort not in ("time", "hot"):
+        raise HTTPException(
+            status_code=422,
+            detail={"message": "sort 仅支持 time 或 hot", "sort": sort},
+        )
+    try:
+        return read_intel(query, source=source, sort=sort, scope=scope)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail={"message": str(exc)}) from exc

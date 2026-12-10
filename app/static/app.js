@@ -14,9 +14,17 @@ const state = {
   history: null,
   prediction: null,
   composing: false,
+  intelQuery: "",
+  intelSource: "all",
+  intelSort: "hot",
+  intelScope: "all",
+  intelShowRaw: false,
+  intel: null,
+  lastFetch: null,
 };
 
 let symbolToken = 0;
+let intelToken = 0;
 let historyToken = 0;
 let predictionToken = 0;
 let chartPlot = null;
@@ -68,6 +76,16 @@ const board = document.querySelector("#board");
 const predictionReasons = document.querySelector("#prediction-reasons");
 const predictionMethodText = document.querySelector("#prediction-method-text");
 const predictionActions = document.querySelector("#prediction-actions");
+const intelForm = document.querySelector("#intel-form");
+const intelInput = document.querySelector("#intel-query");
+const intelSnapshot = document.querySelector("#intel-snapshot");
+const intelFetchButton = document.querySelector("#intel-fetch");
+const intelMeta = document.querySelector("#intel-meta");
+const intelList = document.querySelector("#intel-list");
+const intelRawToggle = document.querySelector("#intel-raw-toggle");
+const intelSourceButtons = [...document.querySelectorAll("[data-intel-source]")];
+const intelScope = document.querySelector("#intel-scope");
+const intelSortButtons = [...document.querySelectorAll("[data-intel-sort]")];
 
 function refreshBusy() {
   const waiting = busy.symbol || busy.history;
@@ -125,10 +143,23 @@ function messageFrom(detail, fallback) {
   return fallback;
 }
 
-async function api(path) {
+function intelQueryFrom(symbol) {
+  const text = String(symbol || "");
+  const matched = text.trim().match(/^(?:SH|SZ|BJ)?([0-9]{6})(?:\.(?:SH|SZ|BJ))?$/i);
+  return matched ? matched[1] : text.trim();
+}
+
+async function api(path, options = {}) {
+  const method = options.method || "GET";
+  const headers = { Accept: "application/json" };
+  if (options.body) headers["Content-Type"] = "application/json";
   let response;
   try {
-    response = await fetch(path, { headers: { Accept: "application/json" } });
+    response = await fetch(path, {
+      method,
+      headers,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+    });
   } catch (cause) {
     const error = new Error("无法连接行情服务。请确认页面和接口来自同一个服务，然后重试。");
     error.kind = "network";
@@ -871,6 +902,10 @@ async function loadSymbol(symbol) {
       state.prediction = null;
       renderPredictionError(predictionOutcome.error);
     }
+    if (quote.kind === "stock") {
+      setIntelQuery(quote.symbol);
+      loadIntel();
+    }
   } catch (error) {
     if (current !== symbolToken) return;
     state.quote = null;
@@ -977,6 +1012,176 @@ async function loadShortcuts() {
     shortcuts.replaceChildren();
   }
 }
+
+function setIntelQuery(value) {
+  const query = intelQueryFrom(value);
+  if (query === state.intelQuery) return;
+  state.intelQuery = query;
+  state.lastFetch = null;
+  state.intel = null;
+  intelInput.value = query;
+  intelList.replaceChildren();
+}
+
+function intelArticleLink(item) {
+  const title = document.createElement("a");
+  title.textContent = item.title;
+  try {
+    const link = new URL(item.url);
+    if (["http:", "https:"].includes(link.protocol)) {
+      title.href = link.href;
+      title.target = "_blank";
+      title.rel = "noopener noreferrer";
+    }
+  } catch {
+    // 保留无有效链接的标题。
+  }
+  return title;
+}
+
+function renderIntel() {
+  const { intel: data, intelQuery: query, lastFetch } = state;
+  const references = lastFetch?.references_added ? " · 补充出处 " + lastFetch.references_added + " 条" : "";
+  const stats = lastFetch
+    ? ` · ${lastFetch.mode === "snapshot" ? "本地快照" : "在线抓取"} ${lastFetch.fetched} 条 · 新增 ${lastFetch.inserted} · 跳过 ${lastFetch.skipped}${references}`
+    : "";
+  const warnings = lastFetch?.warnings?.length ? ` · ${lastFetch.warnings.join(" ")}` : "";
+  intelList.replaceChildren();
+  if (!data?.events.length) {
+    intelMeta.textContent = query
+      ? `${query} · 当前条件下没有已入库的记录${stats}${warnings}`
+      : "输入股票代码或关键词开始抓取。";
+    return;
+  }
+  const view = state.intelShowRaw ? "原始未清洗" : "已清洗";
+  intelMeta.textContent = `${query} · ${data.event_total} 个事件 / ${data.total} 条报道 · ${view}${stats}${warnings}`;
+  const items = new Map(data.items.map((item) => [item.id, item]));
+  for (const event of data.events) {
+    const item = items.get(event.primary_id);
+    const li = document.createElement("li");
+    li.className = state.intelShowRaw ? "intel-item is-raw" : "intel-item";
+    const head = document.createElement("div");
+    head.className = "intel-item-head";
+    const tag = document.createElement("span");
+    tag.className = item.source === "cninfo_ann" ? "intel-tag is-ann" : "intel-tag";
+    tag.textContent = item.source_label;
+    const time = document.createElement("time");
+    time.className = "intel-time";
+    const grouped = event.report_ids.length > 1 || event.first_published_at !== item.published_at;
+    time.textContent = (grouped ? "最早发布 " : "") + event.first_published_at;
+    head.append(tag, intelArticleLink(item), time);
+    const context = document.createElement("p");
+    context.className = "intel-context";
+    context.textContent = `${event.scope_label} · ${event.relation_label}`;
+    const body = document.createElement("p");
+    body.className = "intel-body";
+    body.textContent = (state.intelShowRaw ? item.raw_content : item.clean_content) || "";
+    li.append(head, context, body);
+
+    if (event.report_ids.length > 1) {
+      const details = document.createElement("details");
+      details.className = "intel-reports";
+      const summary = document.createElement("summary");
+      summary.textContent = `查看 ${event.report_ids.length} 条报道出处`;
+      const reports = document.createElement("ul");
+      for (const id of event.report_ids) {
+        const report = items.get(id);
+        const row = document.createElement("li");
+        const meta = document.createElement("span");
+        meta.textContent = `${report.source_label} · ${report.published_at}`;
+        row.append(intelArticleLink(report), meta);
+        reports.append(row);
+      }
+      details.append(summary, reports);
+      li.append(details);
+    }
+    intelList.append(li);
+  }
+}
+
+async function loadIntel() {
+  const query = state.intelQuery;
+  if (!query) {
+    renderIntel();
+    return;
+  }
+  const token = ++intelToken;
+  intelMeta.textContent = `正在读取 ${query} 的场外信息…`;
+  try {
+    const params = new URLSearchParams({
+      query, source: state.intelSource, sort: state.intelSort, scope: state.intelScope,
+    });
+    const data = await api(`/api/intel?${params}`);
+    if (token !== intelToken || query !== state.intelQuery) return;
+    state.intel = data;
+    renderIntel();
+  } catch (error) {
+    if (token !== intelToken || query !== state.intelQuery) return;
+    intelMeta.textContent = error.message || "读取场外信息失败。";
+  }
+}
+
+intelForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (intelFetchButton.disabled) return;
+  const query = intelQueryFrom(intelInput.value);
+  if (!query) {
+    intelMeta.textContent = "请输入股票代码或关键词。";
+    return;
+  }
+  setIntelQuery(query);
+  intelInput.value = query;
+  ++intelToken;
+  const snapshot = intelSnapshot.checked;
+  intelFetchButton.disabled = true;
+  intelMeta.textContent = snapshot ? `正在读取 ${query} 的本地快照…` : `正在抓取 ${query} 的新闻与公告…`;
+  try {
+    const result = await api("/api/intel/fetch", {
+      method: "POST",
+      body: { query, snapshot },
+    });
+    if (query !== state.intelQuery) return;
+    state.lastFetch = result;
+    await loadIntel();
+  } catch (error) {
+    if (query !== state.intelQuery) return;
+    intelMeta.textContent = error.message || "抓取失败，请稍后重试。";
+  } finally {
+    intelFetchButton.disabled = false;
+  }
+});
+
+intelRawToggle.addEventListener("change", () => {
+  state.intelShowRaw = intelRawToggle.checked;
+  renderIntel();
+});
+
+intelSourceButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    if (button.dataset.intelSource === state.intelSource) return;
+    state.intelSource = button.dataset.intelSource;
+    intelSourceButtons.forEach((node) => {
+      node.setAttribute("aria-pressed", String(node === button));
+    });
+    loadIntel();
+  });
+});
+
+intelScope.addEventListener("change", () => {
+  state.intelScope = intelScope.value;
+  loadIntel();
+});
+
+intelSortButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    if (button.dataset.intelSort === state.intelSort) return;
+    state.intelSort = button.dataset.intelSort;
+    intelSortButtons.forEach((node) => {
+      node.setAttribute("aria-pressed", String(node === button));
+    });
+    loadIntel();
+  });
+});
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -1105,4 +1310,5 @@ syncViewButtons();
 checkHealth();
 loadShortcuts();
 loadBoard();
+renderIntel();
 loadSymbol(params.get("symbol") || DEFAULT_SYMBOL);
