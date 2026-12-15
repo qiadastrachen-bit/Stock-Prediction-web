@@ -15,7 +15,7 @@ short_description: 输入股票代码，查看模拟报价和预测
 
 同一代码重复查询，价格和 K 线不会变化。数据截止到固定交易日 **2026-12-01**。页面上的“模拟行情 / DEMO”表示这些数字不能当作实时行情。
 
-> **阶段三 Baseline v0（进行中）**：在阶段二模拟行情和场外信息之上，本副本新增了只读的 KiT 固定案例面板。它读取预计算 JSON，不接入真实行情，也不包含阶段三目标版的技术指标、新闻情绪、时间对齐和自动报告。阶段三 Web 已直接部署到服务器 `/home/s2024212949`（端口 8004），并取代旧阶段二版本；旧阶段二可从 GitHub 提交 `d93d0ed0b48129e11697786da0dde59b88c8e3b1` 回滚。外部端口映射与跨设备验收仍待平台/老师确认。KiT-L 284M 的服务器 GPU 环境已建立，当前面板读取的是服务器 RTX 2080 Ti 复算生成的预计算 JSON。
+> **阶段三 Baseline v0（进行中）**：在阶段二模拟行情和场外信息之上，本副本新增了只读的 KiT 固定案例面板。它读取预计算 JSON，不接入真实行情，也不包含阶段三目标版的技术指标、新闻情绪、时间对齐和自动报告。阶段三 Web 已直接部署到服务器 `/home/s2024212949`（端口 22949），外部入口为 `http://bupt.ibyteai.com:22949/`；并取代旧阶段二版本，旧阶段二可从 GitHub 提交 `d93d0ed0b48129e11697786da0dde59b88c8e3b1` 回滚。KiT-L 284M 的服务器 GPU 环境已建立，当前面板读取的是服务器 RTX 2080 Ti 复算生成的预计算 JSON。
 
 ## 本地启动
 
@@ -170,10 +170,10 @@ python scripts/build_kit_demo.py `
 
 ## 服务器部署状态（2026-12-15）
 
-- 服务器 Web：`/home/s2024212949`，内部监听 8004。阶段三 Baseline v0 已覆盖旧阶段二代码；服务器上 11 项测试通过，`/`、`/api/v1/kit/demo`、静态资源、阶段二原有报价/场外信息接口均返回 200。旧 8005 服务和重复的 `stage3` 目录已删除。
+- 服务器 Web：`/home/s2024212949`，内部监听 22949；外部入口 `http://bupt.ibyteai.com:22949/`。阶段三 Baseline v0 已覆盖旧阶段二代码；服务器上 11 项测试通过，`/`、`/api/v1/kit/demo`、静态资源、阶段二原有报价/场外信息接口均返回 200。
 - 服务器 KiT GPU 环境：`/home/s2024212949/kit-venv`（Python 3.10.12、torch 2.5.1+cu121；检测到 2 张 RTX 2080 Ti），代码在 `/home/s2024212949/kit`（commit `78c77f9…`）；固定案例用 CUDA/bf16、K=16、steps=32 复算耗时 36.3s，输出到 `kit/results/infer_for_pred_baseline_v0_server_gpu`。面板 API 当前返回该 GPU 复算结果。
-- 外部端口映射：只剩 `http://bupt.ibyteai.com:8004/?symbol=SH600519#intel` 这一入口（现在由阶段三提供页面）。它仍未配置平台端口映射：服务器侧访问返回 connection refused，本机访问返回空响应；因此尚未完成外部/跨设备验收。
-- 当前只有一个 Uvicorn 进程（8004），以 `nohup` 启动，服务器重启后不会自动拉起。
+- 外部访问：`http://bupt.ibyteai.com:22949/?symbol=SH600519#intel`。2026-12-15 由老师指定端口 22949；已从本机（非服务器）验证 `/`、`/api/v1/health`、`/api/v1/kit/demo`、静态 JS、模拟报价和场外信息接口均返回 200，外部访问验证通过。
+- 当前只有一个 Uvicorn 进程（22949），以 `nohup` 启动，服务器重启后不会自动拉起。
 - 只保留最新版：Web 代码（根目录）、Web `.venv`、KiT GPU 环境（`kit/`、`kit-venv/`）、数据和运行日志。旧的重复 `stage3` 目录、阶段二旧代码、`server.log` 备份、pip/Matplotlib/NVIDIA 缓存及空的 tunnel 下载目录已清理。
 - GitHub 与历史地址：`https://github.com/qiadastrachen-bit/Stock-Prediction-web`；本仓库 `main` 保存阶段三 Baseline v0 的 Web 代码、测试与 `data/kit/demo.json`，不包含 KiT 模型/权重或服务器专用运行文件。旧阶段二可从提交 `d93d0ed0b48129e11697786da0dde59b88c8e3b1` 回滚。原 Hugging Face 网页 `https://mrianda-stock-quote-demo.hf.space`，本次未修改该 Space。
 
