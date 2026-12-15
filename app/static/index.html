@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#090b10" />
-  <meta name="description" content="课程演示用的暗色 A 股行情与技术指标终端。真实行情不可用时明确回退为模拟数据。" />
-  <title>纸带 · A 股行情终端</title>
+<meta name="description" content="课程演示用的暗色 A 股行情、技术指标、新闻情绪与自动研判终端。真实行情不可用时明确回退为模拟数据。" />
+<title>纸带 · A 股行情研判终端</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/static/styles.css?v=20261215" />
 </head>
@@ -15,11 +15,11 @@
       <div class="brand">
         <span class="brand-mark" aria-hidden="true"></span>
         <div>
-          <p class="brand-kicker">TAPE V1</p>
+      <p class="brand-kicker">TAPE V2</p>
           <h1>纸带</h1>
         </div>
       </div>
-      <p class="brand-sub">A 股行情终端</p>
+      <p class="brand-sub">A 股行情研判终端</p>
       <div class="top-status">
         <a class="top-link" href="#kit">KiT 基线</a>
         <a class="top-link" href="#intel">场外信息</a>
@@ -149,6 +149,20 @@
       <div id="prediction-actions" class="prediction-actions"></div>
     </section>
 
+    <section id="report" class="report" data-state="idle" aria-labelledby="report-title">
+      <div class="report-head">
+        <div>
+          <h2 id="report-title">自动研判报告</h2>
+          <p class="report-note">行情/指标 + 截至决策时刻的新闻情绪与证据 + KiT 状态；后端自动生成，KiT 未对齐时会明确标注。</p>
+        </div>
+        <button id="report-button" class="report-button" type="button">生成报告</button>
+      </div>
+      <p id="report-status" class="report-status" role="status">点击生成当前标的的综合研判。</p>
+      <div id="report-summary" class="report-summary" hidden></div>
+      <pre id="report-body" class="report-body" hidden></pre>
+      <button id="report-download" class="report-download" type="button" hidden>下载 Markdown</button>
+    </section>
+
     <section id="kit" class="kit" data-state="loading" aria-labelledby="kit-title">
       <div class="kit-head">
         <div>
@@ -160,7 +174,7 @@
           <span class="kit-badge is-muted">预计算 / 非实时</span>
         </div>
       </div>
-      <p class="kit-note">固定案例 / 预计算 / 非实时 / 非阶段三最终版；仅供课程演示，不构成投资建议。</p>
+      <p class="kit-note">固定案例 / 预计算 / 非实时 / 样本内 / 非阶段三最终版；仅供课程演示，不构成投资建议。</p>
       <p id="kit-warning" class="kit-warning" hidden></p>
       <div class="kit-layout">
         <div>
@@ -219,6 +233,14 @@
         </label>
       </form>
       <p id="intel-meta" class="intel-meta" role="status"></p>
+      <div id="sentiment-summary" class="sentiment-summary" hidden>
+        <div class="sentiment-summary-main">
+          <span class="sentiment-kicker">新闻情绪指数 · 规则基线</span>
+          <strong id="sentiment-index-score" class="sentiment-score">—</strong>
+          <span id="sentiment-index-label" class="sentiment-badge">—</span>
+        </div>
+        <p id="sentiment-index-detail" class="sentiment-detail"></p>
+      </div>
       <ul id="intel-list" class="intel-list"></ul>
     </section>
   </main>

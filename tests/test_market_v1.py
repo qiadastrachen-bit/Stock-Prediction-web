@@ -179,6 +179,21 @@ class MarketApiTest(unittest.TestCase):
         bad_range = self.client.get("/api/v1/stocks/SH600519/history?period=30m&range=10Y")
         self.assertEqual(bad_range.status_code, 422)
 
+    def test_short_daily_range_uses_longer_indicator_context(self):
+        history = self.client.get("/api/v1/stocks/SH600519/history?range=1M&period=1d")
+        self.assertEqual(history.status_code, 200, history.text)
+        self.assertEqual(len(history.json()["points"]), 22)
+        indicators = self.client.get(
+            "/api/v1/stocks/SH600519/indicators?range=1M&period=1d"
+        )
+        self.assertEqual(indicators.status_code, 200, indicators.text)
+        body = indicators.json()
+        self.assertEqual(body["range"], "1M")
+        self.assertEqual(len(body["series"]), 22)
+        self.assertIsNotNone(body["series"][-1]["ma60"])
+        self.assertIsNotNone(body["series"][-1]["macd_hist"])
+        self.assertEqual(body["series"][-1]["time"], history.json()["points"][-1]["time"])
+
 
 if __name__ == "__main__":
     unittest.main()

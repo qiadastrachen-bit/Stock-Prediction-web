@@ -97,7 +97,7 @@ class KitDemoTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('id="kit"', response.text)
         self.assertIn('id="kit-chart"', response.text)
-        self.assertIn("固定案例 / 预计算 / 非实时 / 非阶段三最终版", response.text)
+        self.assertIn("固定案例 / 预计算 / 非实时 / 样本内 / 非阶段三最终版", response.text)
 
 
 if __name__ == "__main__":

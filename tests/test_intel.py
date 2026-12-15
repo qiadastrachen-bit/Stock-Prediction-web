@@ -162,6 +162,35 @@ class IntelTest(unittest.TestCase):
         by_id = {item["id"]: item for item in data["items"]}
         self.assertEqual(by_id[data["events"][0]["primary_id"]]["url"], recent.url)
 
+    def test_rule_sentiment_events_and_traceable_evidence_on_api(self):
+        self.fetch("SH600519", snapshot=True)
+        data = self.read("茅台")
+        self.assertIn("sentiment_index", data)
+        self.assertEqual(data["sentiment_index"]["method"], "rule-lexicon-event-v1")
+        self.assertEqual(data["sentiment_index"]["sample_count"], data["total"])
+        for item in data["items"]:
+            self.assertIn("sentiment_score", item)
+            self.assertIn("sentiment_label", item)
+            self.assertIn("sentiment_events", item)
+            for event in item["sentiment_events"]:
+                source = item["title"] if event["evidence_source"] == "title" else item["clean_content"]
+                self.assertIn(event["evidence"], source)
+        for event in data["events"]:
+            self.assertIn("sentiment_label", event)
+            self.assertIn("sentiment_events", event)
+
+    def test_before_since_filter_news_and_events(self):
+        self.fetch("SH600519", snapshot=True)
+        full = self.read()
+        before = self.read(before="2026-12-01 00:00")
+        since = self.read(since="2026-12-07 00:00")
+        self.assertLess(before["total"], full["total"])
+        self.assertLess(since["total"], full["total"])
+        self.assertTrue(all(item["published_at"] <= "2026-12-01 00:00" for item in before["items"]))
+        self.assertTrue(all(item["published_at"] >= "2026-12-07 00:00" for item in since["items"]))
+        self.assertGreater(before["event_total"], 0)
+        self.assertGreater(since["event_total"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

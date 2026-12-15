@@ -19,6 +19,7 @@ from app.kit import KitDemoError, load_kit_demo
 from app.market.service import MarketUnavailableError, market_service
 from app.market_data import PERIODS, RANGE_BARS, UnknownSymbolError
 from app.prediction import forecast_from_candles
+from app.report import build_report
 
 logger = logging.getLogger("app")
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -167,8 +168,8 @@ class IntelFetchRequest(BaseModel):
 
 
 app = FastAPI(
-    title="纸带 · A 股行情终端",
-    version="1.1.0",
+    title="纸带 · A 股行情研判终端",
+    version="1.2.0",
     default_response_class=UTF8JSONResponse,
     description="课程演示用 A 股行情与技术指标终端；真实行情失败时回退为明确标识的模拟数据。",
 )
@@ -372,14 +373,17 @@ def indicators(
             },
         )
     try:
-        result = market_service.history(symbol, range, period)
+        # 短范围用更长的上下文计算指标：MA60 需要 60 根，MACD(9) 还需要额外的预热。
+        # 返回序列仍严格裁回请求的 range 对应长度，并按 time 与 /history 对齐。
+        context_range = "6M" if period == "1d" and range in {"1M", "3M"} else range
+        result = market_service.history(symbol, context_range, period)
     except UnknownSymbolError as exc:
         raise _not_found(exc.symbol) from exc
     except MarketUnavailableError as exc:
         raise _market_unavailable(symbol, str(exc)) from exc
     response.headers["X-Data-Source"] = result.meta.source
     data = result.data
-    rows = compute_indicators(data.points)
+    rows = compute_indicators(data.points)[-RANGE_BARS[period][range] :]
     return IndicatorsResponse(
         source=result.meta.source,
         is_mock=result.meta.is_mock,
@@ -418,6 +422,40 @@ def prediction(symbol: str, response: Response):
     )
 
 
+@app.get("/api/v1/stocks/{symbol}/report", summary="生成时间对齐的单股自动研判报告")
+def stock_report(
+    symbol: str,
+    response: Response,
+    period: str = Query("1d", description="1d 或 30m"),
+    range: str = Query("3M", description="1M、3M 或 6M"),
+    window_hours: int = Query(72, ge=1, le=720, description="新闻回看窗口（小时）"),
+):
+    if period not in PERIODS:
+        raise HTTPException(
+            status_code=422,
+            detail={"message": "period 仅支持 1d 或 30m", "period": period},
+        )
+    if range not in RANGE_BARS[period]:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "message": "range 仅支持 1M、3M 或 6M",
+                "range": range,
+                "period": period,
+            },
+        )
+    try:
+        report = build_report(symbol, period=period, range_key=range, window_hours=window_hours)
+    except UnknownSymbolError as exc:
+        raise _not_found(exc.symbol) from exc
+    except MarketUnavailableError as exc:
+        raise _market_unavailable(symbol, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail={"message": str(exc)}) from exc
+    response.headers["X-Data-Source"] = report["sources"]["market"]
+    return report
+
+
 @app.post("/api/intel/fetch", summary="抓取并入库场外信息")
 def intel_fetch(body: IntelFetchRequest):
     try:
@@ -436,6 +474,8 @@ def intel_list(
     source: str = Query("all"),
     sort: str = Query("time"),
     scope: str = Query("all"),
+    before: str | None = Query(None, description="仅返回该时刻及之前的报道"),
+    since: str | None = Query(None, description="仅返回该时刻及之后的报道"),
 ):
     if sort not in ("time", "hot"):
         raise HTTPException(
@@ -443,6 +483,6 @@ def intel_list(
             detail={"message": "sort 仅支持 time 或 hot", "sort": sort},
         )
     try:
-        return read_intel(query, source=source, sort=sort, scope=scope)
+        return read_intel(query, source=source, sort=sort, scope=scope, before=before, since=since)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail={"message": str(exc)}) from exc

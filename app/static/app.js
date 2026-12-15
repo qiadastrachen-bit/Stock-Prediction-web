@@ -25,6 +25,7 @@ const state = {
   intel: null,
   lastFetch: null,
   kit: null,
+  report: null,
 };
 
 let symbolToken = 0;
@@ -35,6 +36,7 @@ let chartPlot = null;
 let activeIndex = null;
 let lastDrawKey = "";
 let dataVersion = 0;
+let reportToken = 0;
 let suggestTimer = 0;
 let suggestController = null;
 let suggestIndex = -1;
@@ -93,6 +95,15 @@ const intelInput = document.querySelector("#intel-query");
 const intelSnapshot = document.querySelector("#intel-snapshot");
 const intelFetchButton = document.querySelector("#intel-fetch");
 const intelMeta = document.querySelector("#intel-meta");
+const sentimentSummary = document.querySelector("#sentiment-summary");
+const sentimentIndexScore = document.querySelector("#sentiment-index-score");
+const sentimentIndexLabel = document.querySelector("#sentiment-index-label");
+const sentimentIndexDetail = document.querySelector("#sentiment-index-detail");
+const reportButton = document.querySelector("#report-button");
+const reportStatus = document.querySelector("#report-status");
+const reportSummary = document.querySelector("#report-summary");
+const reportBody = document.querySelector("#report-body");
+const reportDownload = document.querySelector("#report-download");
 const intelList = document.querySelector("#intel-list");
 const intelRawToggle = document.querySelector("#intel-raw-toggle");
 const intelSourceButtons = [...document.querySelectorAll("[data-intel-source]")];
@@ -1060,6 +1071,7 @@ async function loadSymbol(symbol) {
   const current = ++symbolToken;
   historyToken += 1;
   predictionToken += 1;
+  resetReport();
   state.symbol = code;
   input.value = code;
   activeIndex = null;
@@ -1247,6 +1259,60 @@ function intelArticleLink(item) {
   return title;
 }
 
+const SENTIMENT_LABELS = { bullish: "偏多", bearish: "偏空", neutral: "中性" };
+const SENTIMENT_METHODS = { "rule-lexicon-event-v1": "规则基线" };
+
+function renderSentimentSummary(index) {
+  if (!sentimentSummary) return;
+  if (!index || !index.sample_count) {
+    sentimentSummary.hidden = true;
+    return;
+  }
+  const label = index.label || "neutral";
+  sentimentSummary.hidden = false;
+  sentimentIndexScore.textContent = fmtSigned(index.score);
+  sentimentIndexScore.className = `sentiment-score is-${label}`;
+  sentimentIndexLabel.textContent = SENTIMENT_LABELS[label] || label;
+  sentimentIndexLabel.className = `sentiment-badge is-${label}`;
+  sentimentIndexDetail.textContent = `样本 ${index.sample_count} 条 · 偏多 ${index.bullish} / 偏空 ${index.bearish} / 中性 ${index.neutral} · 利好事件 ${index.positive_events} / 利空事件 ${index.negative_events} · 方法：${SENTIMENT_METHODS[index.method] || index.method || "规则基线"}`;
+}
+
+function buildIntelSentiment(item) {
+  const row = document.createElement("div");
+  row.className = "intel-sentiment";
+  const label = item.sentiment_label || "neutral";
+  const badge = document.createElement("span");
+  badge.className = `sentiment-badge is-${label}`;
+  badge.textContent = `${SENTIMENT_LABELS[label] || label} ${fmtSigned(item.sentiment_score ?? 0)}`;
+  badge.title = `${SENTIMENT_METHODS[item.sentiment_method] || item.sentiment_method || "规则基线"}，范围 [-1, 1]`;
+  row.append(badge);
+  for (const event of item.sentiment_events || []) {
+    const chip = document.createElement("span");
+    chip.className = `event-chip is-${event.polarity}`;
+    chip.textContent = event.type;
+    chip.title = `${event.evidence_source === "title" ? "标题" : "正文"}证据：${event.evidence}`;
+    row.append(chip);
+  }
+  return row;
+}
+
+function buildIntelEvidence(item) {
+  const events = item.sentiment_events || [];
+  if (!events.length) return null;
+  const details = document.createElement("details");
+  details.className = "intel-evidence";
+  const summary = document.createElement("summary");
+  summary.textContent = `原文证据（${events.length}）`;
+  const list = document.createElement("ul");
+  for (const event of events) {
+    const row = document.createElement("li");
+    row.textContent = `${event.type} · ${event.evidence_source === "title" ? "标题" : "正文"}：${event.evidence}`;
+    list.append(row);
+  }
+  details.append(summary, list);
+  return details;
+}
+
 function renderIntel() {
   const { intel: data, intelQuery: query, lastFetch } = state;
   const references = lastFetch?.references_added ? " · 补充出处 " + lastFetch.references_added + " 条" : "";
@@ -1256,12 +1322,14 @@ function renderIntel() {
   const warnings = lastFetch?.warnings?.length ? ` · ${lastFetch.warnings.join(" ")}` : "";
   intelList.replaceChildren();
   if (!data?.events.length) {
+    renderSentimentSummary(null);
     intelMeta.textContent = query
       ? `${query} · 当前条件下没有已入库的记录${stats}${warnings}`
       : "输入股票代码或关键词开始抓取。";
     return;
   }
   const view = state.intelShowRaw ? "原始未清洗" : "已清洗";
+  renderSentimentSummary(data.sentiment_index);
   intelMeta.textContent = `${query} · ${data.event_total} 个事件 / ${data.total} 条报道 · ${view}${stats}${warnings}`;
   const items = new Map(data.items.map((item) => [item.id, item]));
   for (const event of data.events) {
@@ -1284,7 +1352,10 @@ function renderIntel() {
     const body = document.createElement("p");
     body.className = "intel-body";
     body.textContent = (state.intelShowRaw ? item.raw_content : item.clean_content) || "";
-    li.append(head, context, body);
+    const sentimentRow = buildIntelSentiment(item);
+    const evidence = buildIntelEvidence(item);
+    li.append(head, context, sentimentRow, body);
+    if (evidence) li.append(evidence);
 
     if (event.report_ids.length > 1) {
       const details = document.createElement("details");
@@ -1327,6 +1398,83 @@ async function loadIntel() {
     if (token !== intelToken || query !== state.intelQuery) return;
     intelMeta.textContent = error.message || "读取场外信息失败。";
   }
+}
+
+function resetReport() {
+  reportToken += 1;
+  state.report = null;
+  reportStatus.className = "report-status";
+  reportStatus.textContent = "点击生成当前标的的综合研判。";
+  reportButton.disabled = false;
+  reportSummary.replaceChildren();
+  reportSummary.hidden = true;
+  reportBody.textContent = "";
+  reportBody.hidden = true;
+  reportDownload.hidden = true;
+}
+
+function reportChip(text, tone = "") {
+  const chip = document.createElement("span");
+  chip.className = tone ? `report-chip is-${tone}` : "report-chip";
+  chip.textContent = text;
+  return chip;
+}
+
+function renderReport(data) {
+  reportStatus.className = "report-status";
+  const newsNote = data.news.sample_count ? "" : "（窗口内无新闻，可先在下方场外信息抓取后再生成）";
+  reportStatus.textContent = `已生成 · 决策时刻 ${data.decision_time} · 新闻窗口 ${data.news.window_hours} 小时 · 样本 ${data.news.sample_count} 条${newsNote}`;
+  const chips = [
+    reportChip(`行情来源 ${data.sources.market}${data.sources.market_is_mock ? " / 模拟" : ""}`, data.sources.market_is_mock ? "warn" : ""),
+    reportChip(`技术面 ${data.technical.bias}`),
+    reportChip(`联合情景 ${data.fusion.label}`),
+    reportChip(data.kit.used_in_conclusion ? "KiT 已对齐" : "KiT 未对齐", data.kit.used_in_conclusion ? "" : "warn"),
+  ];
+  reportSummary.replaceChildren(...chips);
+  reportSummary.hidden = false;
+  reportBody.textContent = data.markdown || "";
+  reportBody.hidden = false;
+  reportDownload.hidden = false;
+}
+
+async function loadReport() {
+  if (!state.symbol) return;
+  const token = ++reportToken;
+  reportButton.disabled = true;
+  reportStatus.className = "report-status";
+  reportStatus.textContent = `正在生成 ${state.symbol} 的自动研判报告…`;
+  try {
+    const params = new URLSearchParams({ period: state.period, range: state.range });
+    const data = await api(`/api/v1/stocks/${encodeURIComponent(state.symbol)}/report?${params}`);
+    if (token !== reportToken) return;
+    state.report = data;
+    renderReport(data);
+  } catch (error) {
+    if (token !== reportToken) return;
+    state.report = null;
+    reportSummary.hidden = true;
+    reportBody.hidden = true;
+    reportDownload.hidden = true;
+    reportStatus.className = "report-status is-error";
+    reportStatus.textContent = error.message || "报告生成失败，请稍后重试。";
+  } finally {
+    if (token === reportToken) reportButton.disabled = false;
+  }
+}
+
+function downloadReport() {
+  const data = state.report;
+  if (!data) return;
+  const stamp = String(data.decision_time || "").replace(/[^0-9]/g, "");
+  const blob = new Blob([data.markdown || ""], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${data.symbol}_report_${stamp}.md`;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
 }
 
 function addKitMetric(label, value) {
@@ -1675,6 +1823,7 @@ document.addEventListener("keydown", (event) => {
 rangeButtons.forEach((button) => {
   button.addEventListener("click", () => {
     if (button.dataset.range === state.range || !state.quote) return;
+    resetReport();
     loadHistory(button.dataset.range);
   });
 });
@@ -1682,6 +1831,7 @@ rangeButtons.forEach((button) => {
 periodButtons.forEach((button) => {
   button.addEventListener("click", async () => {
     if (button.dataset.period === state.period || !state.quote) return;
+    resetReport();
     state.period = button.dataset.period;
     activeIndex = null;
     syncPeriodButtons();
@@ -1725,6 +1875,9 @@ canvas.addEventListener("pointerleave", (event) => {
   drawChart();
 });
 
+reportButton.addEventListener("click", loadReport);
+reportDownload.addEventListener("click", downloadReport);
+
   if ("ResizeObserver" in window) {
   const observer = new ResizeObserver(() => drawChart());
   observer.observe(canvas.parentElement);
@@ -1754,4 +1907,6 @@ loadShortcuts();
 loadBoard();
 renderIntel();
 loadKitDemo();
-loadSymbol(params.get("symbol") || DEFAULT_SYMBOL);
+loadSymbol(params.get("symbol") || DEFAULT_SYMBOL).then(() => {
+  if (params.get("report") === "1" && state.quote) loadReport();
+});
