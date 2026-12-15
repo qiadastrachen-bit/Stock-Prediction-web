@@ -100,8 +100,23 @@ curl "http://127.0.0.1:8000/api/v1/kit/demo?case=oos"
 - **时间窗口**：`/api/intel` 支持 `before`、`since` 参数；报告使用同一套过滤，未来新闻不会进入当次结论。
 - **KiT 样本外与多案例**：保留 `data/kit/demo.json`（`300260.SZ / 2026-01-26 15:00`，样本内）；新增 `data/kit/demo_oos.json`（`300260.SZ / 30m / 2026-12-08 15:00`，训练截止 `2026-03-09`，`in_sample=false`）。OOS 案例使用新浪 30m 最新 1056 根（2026-06-04 至 2026-12-15）作为数据，按同 checkpoint 官方脚本 GPU 复算；640 根历史、40 根预测、K=16。它是单一历史样本外案例，不是实时预测，也不能证明泛化准确率。页面可切换基线/OOS 案例；OOS 案例提供“查看该案例的对齐报告”链接。
 - **对齐报告**：`GET /api/v1/stocks/SZ300260/report?period=30m&range=1M&decision_time=2026-12-08%2015:00&window_hours=72` 会使用同一 decision_time 的 OOS KiT、当时可见的新闻和技术指标；报告会标记 `KiT 已对齐`、`in_sample=false`，不使用未来实际 K 线/未来新闻。普通报告在无匹配 KiT 时仍标为“KiT 未对齐”，不会伪造。
-- **服务自启**：22949 仍由 `nohup` 运行，服务器重启后不会自动拉起；该问题仍待确定方案（不要在未确认前改动系统级服务）。
+- **服务自启方案（待授权）**：22949 目前仍由 `nohup` 运行；已提供 `scripts/start_server.sh`（手动启动/重启）和 `scripts/stock-web.service`（用户级 systemd unit）。服务器实测 `systemctl --user is-system-running=running`，但 `Linger=no`；仅启用 unit 不保证重启后启动，需要一次 `loginctl enable-linger s2024212949`。该命令会写个人目录之外的系统状态，尚未执行，待用户确认；为避免与现有 nohup 冲突，本次也没有启动该 unit。
 - **测试**：当前 46 项测试通过；V2 新增指标窗口、情绪/事件/证据、时间过滤、报告结构、KiT 多案例与对齐测试。原 V1 27 项测试保留。
+
+### 22949 重启自启（待授权）
+
+当前仍为 `nohup`；已提供 `scripts/start_server.sh` 与 `scripts/stock-web.service`。服务器实测 `systemctl --user is-system-running=running`、`Linger=no`。仅启用用户 unit 不保证重启后自动拉起；要让 systemd 在无登录会话时启动，必须执行 `loginctl enable-linger s2024212949`。该命令会写个人目录之外的 `/var/lib/systemd/linger`，因此本次没有执行。
+
+授权后参考步骤（用户级，不改 `/etc`；先停掉当前 `nohup`）：
+
+```bash
+kill "$(cat /home/s2024212949/server.pid)"
+mkdir -p ~/.config/systemd/user
+cp /home/s2024212949/scripts/stock-web.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now stock-web.service
+loginctl enable-linger s2024212949   # 需要明确授权；写个人目录之外的系统状态
+```
 
 ## 部署
 
@@ -217,7 +232,7 @@ CUDA_VISIBLE_DEVICES=0 python eval/infer_for_pred.py \
 - 服务器 Web：`/home/s2024212949`，内部监听 22949；外部入口 `http://bupt.ibyteai.com:22949/`。当前服务器为阶段三 V2；服务器上 46 项测试通过，真实报价、日线/30m `/history`、1d/1M `/indicators`、`/report`、`/api/intel`（带情绪/证据）、基线/OOS KiT 案例、对齐报告和静态资源均返回 200。
 - 服务器 KiT GPU 环境：`/home/s2024212949/kit-venv`（Python 3.10.12、torch 2.5.1+cu121；检测到 2 张 RTX 2080 Ti），代码在 `/home/s2024212949/kit`（commit `78c77f9…`）；固定案例用 CUDA/bf16、K=16、steps=32 复算耗时 36.3s，输出到 `kit/results/infer_for_pred_baseline_v0_server_gpu`。OOS 案例用 CUDA/bf16、K=16、steps=32，数据根为 `kit/data_oos`（新浪 30m 1056 根），耗时约 64s，输出到 `kit/results/infer_for_pred_oos`；页面 API 读取 `data/kit/demo_oos.json`。
 - 外部访问：`http://bupt.ibyteai.com:22949/?symbol=SH600519#intel`。2026-12-15 由老师指定端口 22949；V2 已从本机验证真实行情、1M 指标上下文（MA60/MACD 非空）、`/api/intel` 的 30 条真实新闻/公告及情绪证据、`/report` 自动报告、OOS KiT 案例以及 `SZ300260` 在 `2026-12-08 15:00` 的历史对齐报告（`KiT 已对齐`、`in_sample=false`），外部访问验证通过。
-- 当前只有一个 Uvicorn 进程（22949），以 `nohup` 启动，服务器重启后不会自动拉起；是否启用用户级 systemd/守护进程仍待确认。
+- 当前只有一个 Uvicorn 进程（22949），以 `nohup` 启动，服务器重启后不会自动拉起；已提供 `scripts/start_server.sh` 与 `scripts/stock-web.service`，服务器 `Linger=no`，待确认后才执行 `loginctl enable-linger` 并切换到用户级 systemd。
 - 只保留最新版：Web 代码（根目录）、Web `.venv`、KiT GPU 环境（`kit/`、`kit-venv/`）、数据和运行日志。旧的重复 `stage3` 目录、阶段二旧代码、`server.log` 备份、pip/Matplotlib/NVIDIA 缓存及空的 tunnel 下载目录已清理。
 - GitHub 与历史地址：`https://github.com/qiadastrachen-bit/Stock-Prediction-web`；本仓库 `main` 保存阶段三 V2 的 Web 代码、测试、真实行情 fixture、P2/P4 文档、`data/kit/demo.json` 与 `demo_oos.json`，不包含 KiT 模型/权重、行情缓存或服务器专用运行文件。旧阶段二可从提交 `d93d0ed0b48129e11697786da0dde59b88c8e3b1` 回滚。原 Hugging Face 网页 `https://mrianda-stock-quote-demo.hf.space`，本次未修改该 Space。
 

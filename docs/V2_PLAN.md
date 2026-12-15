@@ -82,4 +82,4 @@
 1. **KiT 实时/最新时刻**：本次 OOS 是历史案例，官方 `infer_for_pred.py` 要求 anchor 后仍有 40 根真实 bars；要在最新 bar 做预测需改低层推理并接受无真值评估，GPU 运行约 64s/案例，是否上线实时需确认。  
 2. **KiT 多案例扩展**：已有一个基线 + 一个 OOS 案例；`instruments.json` 虽列有 3914 个标的，但当前只有 `300260.SZ` 的 30m parquet。更多股票或更多样本外案例需补充近端 30m 数据；若要用更早锚点，还需同时间窗历史新闻/公告源。  
 3. **30m / 分时口径**：30m 属分钟级 K 线；若老师要求标准分时（1m/5m/15m），需扩展周期与缓存键。  
-4. **重启自启**：当前服务仍为 `nohup` 单进程；是否启用用户级 systemd、cron 或管理员支持的守护进程需要确认，避免越出个人目录。
+4. **重启自启**：已提供 `scripts/start_server.sh` 与 `scripts/stock-web.service`。服务器实测 `systemctl --user is-system-running=running`、`Linger=no`；仅启用 unit 不能保证重启后启动，需要 `loginctl enable-linger s2024212949`（会写个人目录之外）。当前仍为 nohup，未执行 linger 或启动 unit，待用户授权；可先在停止 nohup 后执行 `systemctl --user enable --now stock-web.service`，再由用户决定 linger。

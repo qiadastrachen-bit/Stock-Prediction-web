@@ -1,0 +1,17 @@
+[Unit]
+Description=Stock-Prediction web app (Uvicorn 22949)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/s2024212949
+Environment=MARKET_PROVIDER=sina
+Environment=TMPDIR=/home/s2024212949/.tmp
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/s2024212949/.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 22949
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
