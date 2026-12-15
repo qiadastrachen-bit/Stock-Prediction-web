@@ -21,6 +21,7 @@ const state = {
   intelShowRaw: false,
   intel: null,
   lastFetch: null,
+  kit: null,
 };
 
 let symbolToken = 0;
@@ -86,6 +87,13 @@ const intelRawToggle = document.querySelector("#intel-raw-toggle");
 const intelSourceButtons = [...document.querySelectorAll("[data-intel-source]")];
 const intelScope = document.querySelector("#intel-scope");
 const intelSortButtons = [...document.querySelectorAll("[data-intel-sort]")];
+const kitSection = document.querySelector("#kit");
+const kitMeta = document.querySelector("#kit-meta");
+const kitWarning = document.querySelector("#kit-warning");
+const kitMetrics = document.querySelector("#kit-metrics");
+const kitStatus = document.querySelector("#kit-status");
+const kitMethod = document.querySelector("#kit-method");
+const kitCanvas = document.querySelector("#kit-chart");
 
 function refreshBusy() {
   const waiting = busy.symbol || busy.history;
@@ -117,6 +125,13 @@ function fmtSigned(value) {
   const number = Number(value);
   const text = fmt(number);
   return number > 0 ? `+${text}` : text;
+}
+
+function fmtPct(value, digits = 1, signed = false) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "—";
+  const text = `${(number * 100).toFixed(digits)}%`;
+  return signed && number > 0 ? `+${text}` : text;
 }
 
 function direction(value) {
@@ -1121,6 +1136,203 @@ async function loadIntel() {
   }
 }
 
+function addKitMetric(label, value) {
+  const row = document.createElement("div");
+  const dt = document.createElement("dt");
+  dt.textContent = label;
+  const dd = document.createElement("dd");
+  dd.textContent = value;
+  row.append(dt, dd);
+  kitMetrics.append(row);
+}
+
+function kitQuantile(sortedValues, quantile) {
+  const position = (sortedValues.length - 1) * quantile;
+  const lower = Math.floor(position);
+  const upper = Math.ceil(position);
+  if (lower === upper) return sortedValues[lower];
+  return sortedValues[lower] + (position - lower) * (sortedValues[upper] - sortedValues[lower]);
+}
+
+function drawKitChart() {
+  const wrap = kitCanvas.parentElement;
+  const width = wrap.clientWidth;
+  const height = wrap.clientHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  kitCanvas.width = Math.max(1, Math.floor(width * dpr));
+  kitCanvas.height = Math.max(1, Math.floor(height * dpr));
+  const ctx = kitCanvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = "#0e1218";
+  ctx.fillRect(0, 0, width, height);
+  const data = state.kit;
+  if (!data || !Array.isArray(data.paths) || !data.paths.length || width < 40 || height < 40) {
+    ctx.fillStyle = COLOR.flat;
+    ctx.font = "14px Segoe UI, Microsoft YaHei, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(width < 40 ? "" : "暂无 KiT 预计算结果", width / 2, height / 2);
+    return;
+  }
+
+  const paths = data.paths;
+  const horizon = paths[0].length;
+  const anchor = Number(data.anchor_close);
+  const allValues = [anchor].concat(...paths.map((values) => values.map(Number)));
+  let min = Math.min(...allValues);
+  let max = Math.max(...allValues);
+  const span = max - min || 1;
+  min -= span * 0.08;
+  max += span * 0.08;
+  const pad = { l: 58, r: 16, t: 16, b: 28 };
+  const plotW = width - pad.l - pad.r;
+  const plotH = height - pad.t - pad.b;
+  const x = (index) => pad.l + (index / horizon) * plotW;
+  const y = (value) => pad.t + ((max - value) / (max - min)) * plotH;
+
+  ctx.strokeStyle = "rgba(255,255,255,0.06)";
+  ctx.lineWidth = 1;
+  ctx.font = "11px Consolas, Cascadia Mono, Microsoft YaHei, monospace";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (let step = 0; step <= 4; step += 1) {
+    const value = max - ((max - min) * step) / 4;
+    const yy = y(value);
+    ctx.beginPath();
+    ctx.moveTo(pad.l, yy);
+    ctx.lineTo(width - pad.r, yy);
+    ctx.stroke();
+    ctx.fillStyle = COLOR.flat;
+    ctx.fillText(fmt(value), pad.l - 8, yy);
+  }
+
+  const q05 = [anchor];
+  const q50 = [anchor];
+  const q95 = [anchor];
+  for (let index = 0; index < horizon; index += 1) {
+    const values = paths.map((path) => Number(path[index])).sort((a, b) => a - b);
+    q05.push(kitQuantile(values, 0.05));
+    q50.push(kitQuantile(values, 0.5));
+    q95.push(kitQuantile(values, 0.95));
+  }
+  ctx.beginPath();
+  q95.forEach((value, index) => {
+    if (index === 0) ctx.moveTo(x(index), y(value));
+    else ctx.lineTo(x(index), y(value));
+  });
+  for (let index = horizon; index >= 0; index -= 1) {
+    ctx.lineTo(x(index), y(q05[index]));
+  }
+  ctx.closePath();
+  ctx.fillStyle = "rgba(88,166,255,0.10)";
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(88,166,255,0.30)";
+  ctx.lineWidth = 1;
+  for (const path of paths) {
+    ctx.beginPath();
+    ctx.moveTo(x(0), y(anchor));
+    path.forEach((value, index) => {
+      ctx.lineTo(x(index + 1), y(Number(value)));
+    });
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = "#e2b15a";
+  ctx.lineWidth = 1.8;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  q50.forEach((value, index) => {
+    if (index === 0) ctx.moveTo(x(index), y(value));
+    else ctx.lineTo(x(index), y(value));
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = "#c8cdd8";
+  ctx.beginPath();
+  ctx.arc(x(0), y(anchor), 3.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  const ticks = [0, Math.round(horizon / 2), horizon];
+  ctx.fillStyle = COLOR.flat;
+  ctx.font = "11px Consolas, Cascadia Mono, Microsoft YaHei, monospace";
+  ctx.textBaseline = "alphabetic";
+  for (const index of ticks) {
+    const text = index === 0
+      ? String(data.anchor || "").slice(5, 16)
+      : String((data.prediction_timestamps || [])[index - 1] || "").slice(5, 16);
+    ctx.textAlign = index === 0 ? "left" : index === horizon ? "right" : "center";
+    ctx.fillText(text, x(index), height - 8);
+  }
+}
+
+function renderKitDemo(data) {
+  state.kit = data;
+  kitSection.dataset.state = "ready";
+  setText(
+    kitMeta,
+    `${data.symbol} · ${data.period} · anchor ${data.decision_time} · ${data.model?.name || "KiT"} · ${data.k_paths} 条路径`,
+  );
+  kitMetrics.replaceChildren();
+  const metrics = data.metrics;
+  addKitMetric("锚点收盘", fmt(data.anchor_close));
+  addKitMetric("中位收益", fmtPct(metrics.median_return, 1, true));
+  addKitMetric("均值收益", fmtPct(metrics.mean_return, 1, true));
+  addKitMetric("上涨路径", fmtPct(metrics.up_path_share));
+  addKitMetric("末端价格中位", fmt(metrics.terminal_price_median));
+  addKitMetric("末端价格 q05–q95", `${fmt(metrics.price_q05)} ~ ${fmt(metrics.price_q95)}`);
+  addKitMetric("收益 q05–q95", `${fmtPct(metrics.return_q05, 1, true)} ~ ${fmtPct(metrics.return_q95, 1, true)}`);
+  addKitMetric("末端离散度", fmtPct(metrics.return_std, 2));
+  addKitMetric("路径内波动", fmtPct(metrics.within_path_volatility, 2));
+  addKitMetric("路径数", `${metrics.path_count} 条`);
+  const inSample = Boolean(data.model && data.model.in_sample);
+  kitWarning.hidden = !inSample;
+  if (inSample) {
+    setText(
+      kitWarning,
+      `注意：本案锚点位于模型训练区间内（训练截止 ${data.model.training_cutoff}），仅用于验证推理链路，不能作为样本外预测效果证明。`,
+    );
+  } else {
+    setText(kitWarning, "");
+  }
+  setText(kitStatus, "预计算结果已加载；页面仅读取 JSON，不触发推理。");
+  if (data.model && data.model.code_commit) {
+    setText(
+      kitMethod,
+      `官方 eval/infer_for_pred.py 固定案例；checkpoint ${data.model.checkpoint}；`
+      + `K=${data.k_paths}、${data.steps} 步、seed ${data.seed}、${data.precision || "精度未标注"}；`
+      + `设备 ${data.device || "未标注"}（${data.computed_on || "预计算"}）；生成于 ${data.generated_at || "未记录"}；`
+      + `KiT 代码版本 ${data.model.code_commit}。`,
+    );
+  } else {
+    setText(
+      kitMethod,
+      `官方 eval/infer_for_pred.py 固定案例；checkpoint ${data.model?.checkpoint || "未标注"}；`
+      + `K=${data.k_paths}、${data.steps} 步、seed ${data.seed}。`,
+    );
+  }
+  drawKitChart();
+}
+
+async function loadKitDemo() {
+  try {
+    const data = await api("/api/v1/kit/demo");
+    renderKitDemo(data);
+  } catch (error) {
+    state.kit = null;
+    kitSection.dataset.state = "error";
+    setText(kitMeta, "固定案例结果暂不可用");
+    kitMetrics.replaceChildren();
+    kitWarning.hidden = true;
+    setText(kitWarning, "");
+    setText(kitStatus, error.message || "读取 KiT 固定案例失败。");
+    setText(kitMethod, "未读取到预计算结果。");
+    drawKitChart();
+  }
+}
+
 intelForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (intelFetchButton.disabled) return;
@@ -1298,8 +1510,13 @@ canvas.addEventListener("pointerleave", (event) => {
 if ("ResizeObserver" in window) {
   const observer = new ResizeObserver(() => drawChart());
   observer.observe(canvas.parentElement);
+  const kitObserver = new ResizeObserver(() => drawKitChart());
+  kitObserver.observe(kitCanvas.parentElement);
 } else {
-  window.addEventListener("resize", () => drawChart());
+  window.addEventListener("resize", () => {
+    drawChart();
+    drawKitChart();
+  });
 }
 
 const params = new URLSearchParams(location.search);
@@ -1311,4 +1528,5 @@ checkHealth();
 loadShortcuts();
 loadBoard();
 renderIntel();
+loadKitDemo();
 loadSymbol(params.get("symbol") || DEFAULT_SYMBOL);

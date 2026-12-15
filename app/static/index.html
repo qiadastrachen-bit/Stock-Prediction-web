@@ -7,7 +7,7 @@
   <meta name="description" content="课程演示用的暗色模拟行情终端。报价和日 K 来自同一份固定数据。" />
   <title>纸带 · 模拟行情终端</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261215" />
 </head>
 <body>
   <header class="topbar">
@@ -21,6 +21,7 @@
       </div>
       <p class="brand-sub">模拟行情终端</p>
       <div class="top-status">
+        <a class="top-link" href="#kit">KiT 基线</a>
         <a class="top-link" href="#intel">场外信息</a>
         <span class="demo-badge" data-source-badge>模拟行情 / DEMO</span>
         <span id="health" class="health">正在检查服务</span>
@@ -130,6 +131,35 @@
       <div id="prediction-actions" class="prediction-actions"></div>
     </section>
 
+    <section id="kit" class="kit" data-state="loading" aria-labelledby="kit-title">
+      <div class="kit-head">
+        <div>
+          <h2 id="kit-title">KiT 基线演示</h2>
+          <p id="kit-meta" class="kit-meta">正在读取固定案例…</p>
+        </div>
+        <div class="kit-badges" aria-label="KiT 基线口径">
+          <span class="kit-badge">Baseline v0</span>
+          <span class="kit-badge is-muted">预计算 / 非实时</span>
+        </div>
+      </div>
+      <p class="kit-note">固定案例 / 预计算 / 非实时 / 非阶段三最终版；仅供课程演示，不构成投资建议。</p>
+      <p id="kit-warning" class="kit-warning" hidden></p>
+      <div class="kit-layout">
+        <div>
+          <div class="kit-chart-wrap">
+            <canvas id="kit-chart" role="img" aria-label="KiT 固定案例的预测收盘路径"></canvas>
+          </div>
+          <p class="chart-note">细线：预测路径；虚线：逐 bar 中位；色带：逐 bar q05–q95。圆点为锚点收盘。</p>
+        </div>
+        <dl id="kit-metrics" class="kit-metrics"></dl>
+      </div>
+      <p id="kit-status" class="kit-status" role="status">正在读取 KiT 固定案例。</p>
+      <details class="kit-details">
+        <summary>这个结果怎么来的</summary>
+        <p id="kit-method">正在读取预计算来源……</p>
+      </details>
+    </section>
+
     <section id="intel" class="intel" aria-labelledby="intel-title">
       <div class="intel-head">
         <div>
@@ -178,10 +208,10 @@
   <footer>
     <div class="wrap footer-inner">
       <span class="demo-badge" data-source-badge>模拟行情 / DEMO</span>
-      <p>价格、涨跌、走势和预测使用同一条固定日 K。预测为规则估算，仅供课程演示。</p>
+      <p>价格、涨跌、走势和规则预测使用同一条固定日 K；KiT 面板是独立固定案例的预计算结果，不是实时行情或投资建议。</p>
     </div>
   </footer>
   <noscript><p class="noscript">需要启用 JavaScript 才能查询行情。页面数据仍是模拟行情。</p></noscript>
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=20261215"></script>
 </body>
 </html>

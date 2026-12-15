@@ -15,6 +15,8 @@ short_description: 输入股票代码，查看模拟报价和预测
 
 同一代码重复查询，价格和 K 线不会变化。数据截止到固定交易日 **2026-12-01**。页面上的“模拟行情 / DEMO”表示这些数字不能当作实时行情。
 
+> **阶段三 Baseline v0（进行中）**：在阶段二模拟行情和场外信息之上，本副本新增了只读的 KiT 固定案例面板。它读取预计算 JSON，不接入真实行情，也不包含阶段三目标版的技术指标、新闻情绪、时间对齐和自动报告。阶段三 Web 已直接部署到服务器 `/home/s2024212949`（端口 8004），并取代旧阶段二版本；旧阶段二可从 GitHub 提交 `d93d0ed0b48129e11697786da0dde59b88c8e3b1` 回滚。外部端口映射与跨设备验收仍待平台/老师确认。KiT-L 284M 的服务器 GPU 环境已建立，当前面板读取的是服务器 RTX 2080 Ti 复算生成的预计算 JSON。
+
 ## 本地启动
 
 需要 Python 3.12。在仓库根目录执行：
@@ -59,6 +61,7 @@ python3 -m venv .venv
 | `GET /api/v1/stocks/{symbol}/quote` | 报价、涨跌额、涨跌幅、开高低和成交量 |
 | `GET /api/v1/stocks/{symbol}/history?range=1M` | 日 K，`range` 接受 `1M`、`3M`、`6M` |
 | `GET /api/v1/stocks/{symbol}/prediction` | 下一交易日的规则预测。`summary` 是完整说明，`target_date` 是预测交易日 |
+| `GET /api/v1/kit/demo` | KiT 固定案例只读预计算结果；只在明确了“固定案例 / 预计算 / 非实时”口径后使用 |
 
 历史点按时间升序，字段为 `time`、`open`、`high`、`low`、`close`、`volume`。报价的最新价等于该标的日 K 最后一根的收盘价。预测使用其中近 3 个月的收盘价，不另生成价格。响应都包含 `source: "mock"` 和 `is_mock: true`。
 
@@ -133,13 +136,58 @@ Docker 镜像监听 `PORT`，未设置时使用 `7860`。
 本地测试使用保存的真实新闻响应验证清洗、排序和重复入库，并用人工构造的成对案例检查换标题转载、同题不同出处、不同金额更新与跨日重发。
 提交主页时，请用另一台设备打开已部署版本，分别在线查询 600519 与 000001，再保留同一条真实新闻的清洗前后对比图。
 
+## KiT 基线演示（阶段三 Baseline v0）
+
+- **固定案例**：`300260.SZ`，`30m`，决策/锚点时间 `2026-01-26 15:00`（`Asia/Shanghai`），`K=16` 条路径，`steps=32`，使用 `--per-case-seed`。
+- **模型与元数据**：KiT-L 284M，A 股 `step_market_284M_train260410` bundle；checkpoint、`instruments.json` 和 `stats.json` 来自同一 bundle。该 checkpoint 的官方训练截止日为 2026-03-09，所以这个 2026-01-26 的锚点位于训练区间内。它用于验证推理和页面展示链路，不能作为样本外预测能力的证明。
+- **数据**：Hugging Face `Lucifer744/KiT_data_demo`，数据集 commit `61cd25711f3d519778b2b73fb86baccf71aa42e3`；当前本地只缓存了固定案例所需的 `ashare/30m/300260.SZ.parquet`、`trade_dates.csv` 以及模型 bundle 的元数据。
+- **页面面板**：首页 `#kit` 区块展示 16 条预测收盘路径、锚点收盘、收益中位/均值、上涨路径占比、q05–q95、末端离散度/路径内波动等指标。面板明确标记“固定案例 / 预计算 / 非实时 / 非阶段三最终版”，并显示训练区间提示。
+- **接口**：`GET /api/v1/kit/demo`，只读 `data/kit/demo.json`，Web 运行时不依赖 torch。接口和页面都不混入官方推理产物中的真实未来 OHLCV 或实际收益字段。
+- **来源与许可**：KiT 代码 <https://github.com/Luciferbobo/KiT>（AGPL-3.0，本地代码 commit `78c77f9bb44b7829162644966a2828c95c982d00`），模型 <https://huggingface.co/Lucifer744/KiT_model>，数据 <https://huggingface.co/datasets/Lucifer744/KiT_data_demo>。分发或部署时需要保留 AGPL-3.0 许可证与来源说明。
+
+本地 CPU 备用生成命令（KiT 仓库根目录）：
+
+```powershell
+python eval/infer_for_pred.py --case "300260.SZ,30m,2026-01-26" `
+  --data-root data `
+  --ckpt ckpt/step_market_284M_train260410/step_market_284M_train260410.pt `
+  --paths 16 --steps 32 --per-case-seed --device cpu `
+  --out results/infer_for_pred_baseline_v0
+```
+
+把官方产物转成 Web 小 JSON 的命令（阶段三 Web 工程根目录，构建时使用带 numpy 的 Python）：
+
+```powershell
+python scripts/build_kit_demo.py `
+  --run-dir ../KiT/results/infer_for_pred_baseline_v0 `
+  --output data/kit/demo.json `
+  --code 300260.SZ --scale 30m `
+  --dataset-commit 61cd25711f3d519778b2b73fb86baccf71aa42e3 `
+  --computed-on "local CPU (torch 2.12.0+cpu)"
+```
+
+当前部署的 `data/kit/demo.json` 来自服务器 GPU 复算；本地 CPU 产物保留作对照。服务器复算使用同一固定案例、同一 checkpoint 与元数据，输出到 `results/infer_for_pred_baseline_v0_server_gpu`，JSON 的 `computed_on`、`device`、`precision` 字段已同步更新。
+
+## 服务器部署状态（2026-12-15）
+
+- 服务器 Web：`/home/s2024212949`，内部监听 8004。阶段三 Baseline v0 已覆盖旧阶段二代码；服务器上 11 项测试通过，`/`、`/api/v1/kit/demo`、静态资源、阶段二原有报价/场外信息接口均返回 200。旧 8005 服务和重复的 `stage3` 目录已删除。
+- 服务器 KiT GPU 环境：`/home/s2024212949/kit-venv`（Python 3.10.12、torch 2.5.1+cu121；检测到 2 张 RTX 2080 Ti），代码在 `/home/s2024212949/kit`（commit `78c77f9…`）；固定案例用 CUDA/bf16、K=16、steps=32 复算耗时 36.3s，输出到 `kit/results/infer_for_pred_baseline_v0_server_gpu`。面板 API 当前返回该 GPU 复算结果。
+- 外部端口映射：只剩 `http://bupt.ibyteai.com:8004/?symbol=SH600519#intel` 这一入口（现在由阶段三提供页面）。它仍未配置平台端口映射：服务器侧访问返回 connection refused，本机访问返回空响应；因此尚未完成外部/跨设备验收。
+- 当前只有一个 Uvicorn 进程（8004），以 `nohup` 启动，服务器重启后不会自动拉起。
+- 只保留最新版：Web 代码（根目录）、Web `.venv`、KiT GPU 环境（`kit/`、`kit-venv/`）、数据和运行日志。旧的重复 `stage3` 目录、阶段二旧代码、`server.log` 备份、pip/Matplotlib/NVIDIA 缓存及空的 tunnel 下载目录已清理。
+- GitHub 与历史地址：`https://github.com/qiadastrachen-bit/Stock-Prediction-web`；本仓库 `main` 保存阶段三 Baseline v0 的 Web 代码、测试与 `data/kit/demo.json`，不包含 KiT 模型/权重或服务器专用运行文件。旧阶段二可从提交 `d93d0ed0b48129e11697786da0dde59b88c8e3b1` 回滚。原 Hugging Face 网页 `https://mrianda-stock-quote-demo.hf.space`，本次未修改该 Space。
+
 ## 目录
 
 ```text
 app/main.py            页面、API 和应用入口
 app/market_data.py     模拟行情适配器和固定演示数据
 app/intel/             场外信息抓取、清洗、SQLite
+app/kit/               KiT 预计算 JSON 的只读加载
 app/static/            行情页面、样式和图表
+data/kit/demo.json     KiT 基线小 JSON（固定案例、预计算）
+scripts/build_kit_demo.py  从官方 npz/summary 生成 Web JSON
+tests/test_kit.py      KiT 接口与未来真实结果字段的回归测试
 adapter.py             命令行抓取检查点
 docs/REAL_DATA_SOURCE.md
 ```

@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from app.intel.adapter import UpstreamError
 from app.intel.service import fetch_and_store, read_intel
+from app.kit import KitDemoError, load_kit_demo
 from app.market_data import AS_OF, RANGES, MockMarketAdapter, UnknownSymbolError
 from app.prediction import forecast_from_candles
 
@@ -157,7 +158,10 @@ def _not_found(symbol: str) -> HTTPException:
 @app.middleware("http")
 async def mark_mock_responses(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith("/api/v1"):
+    if request.url.path.startswith("/api/v1/kit"):
+        response.headers["X-Data-Source"] = "kit-precomputed"
+        response.headers["Cache-Control"] = "no-store"
+    elif request.url.path.startswith("/api/v1"):
         response.headers["X-Data-Source"] = "mock"
         response.headers["Cache-Control"] = "no-store"
     elif request.url.path.startswith("/api/intel"):
@@ -205,6 +209,21 @@ def health():
         service="stock-quote-demo",
         as_of=AS_OF.isoformat(),
     )
+
+
+@app.get("/api/v1/kit/demo", summary="读取 KiT 固定案例的预计算结果")
+def kit_demo():
+    try:
+        return load_kit_demo()
+    except KitDemoError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "message": str(exc),
+                "source": "kit",
+                "is_precomputed": True,
+            },
+        ) from exc
 
 
 @app.get("/api/v1/stocks/search", response_model=SearchResponse, summary="搜索内置演示标的")
