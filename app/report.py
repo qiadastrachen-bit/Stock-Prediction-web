@@ -628,9 +628,9 @@ def build_alignment(
     since_at = _parse(report["alignment"]["news_since"])
     daily_returns: dict[str, float] = {}
     try:
-        daily_points = market_service.history(symbol, "6M", "1d").data.points
+        daily_points = list(market_service.history(symbol, "6M", "1d").data.points)
     except (UnknownSymbolError, MarketUnavailableError, ValueError):
-        daily_points = ()
+        daily_points = []
     previous_close = None
     for point in daily_points:
         point_date = point.time[:10]
@@ -722,6 +722,44 @@ def build_alignment(
         "included": sum(1 for row in rows if row["included"]),
         "excluded": sum(1 for row in rows if not row["included"]),
     }
+    included_news_by_date: dict[str, list[dict]] = {}
+    for row in rows:
+        if not row["included"]:
+            continue
+        row_time = _parse(row["time"])
+        if row_time is None:
+            continue
+        included_news_by_date.setdefault(row_time.strftime("%Y-%m-%d"), []).append(
+            {
+                "title": row["title"],
+                "time": row["time"],
+                "url": row["url"],
+                "sentiment_label": row["sentiment_label"],
+                "sentiment_score": row["sentiment_score"],
+            }
+        )
+    decision_date = decision_at.strftime("%Y-%m-%d") if decision_at else None
+    include_decision_date = bool(decision_at and decision_at.hour >= 15)
+    visible_daily = [
+        point
+        for point in daily_points
+        if decision_date is None
+        or point.time[:10] < decision_date
+        or (include_decision_date and point.time[:10] == decision_date)
+    ]
+    market_series = [
+        {
+            "date": point.time[:10],
+            "close": round(point.close, 4),
+            "change_percent": (
+                round(daily_returns[point.time[:10]], 4)
+                if point.time[:10] in daily_returns
+                else None
+            ),
+            "events": included_news_by_date.get(point.time[:10], []),
+        }
+        for point in visible_daily[-60:]
+    ]
     kit = report["kit"]
     return {
         "symbol": report["symbol"],
@@ -744,4 +782,5 @@ def build_alignment(
         "counts": counts,
         "sentiment_series": series,
         "rows": rows,
+        "market_series": market_series,
     }

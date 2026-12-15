@@ -41,6 +41,7 @@ let lastDrawKey = "";
 let dataVersion = 0;
 let reportToken = 0;
 let alignmentToken = 0;
+let alignmentChartMeta = null;
 let suggestTimer = 0;
 let suggestController = null;
 let suggestIndex = -1;
@@ -116,6 +117,8 @@ const alignmentBody = document.querySelector("#alignment-body");
 const alignmentCards = document.querySelector("#alignment-cards");
 const alignmentSeries = document.querySelector("#alignment-series");
 const alignmentRows = document.querySelector("#alignment-rows");
+const alignmentChartCanvas = document.querySelector("#alignment-chart");
+const alignmentChartTip = document.querySelector("#alignment-chart-tip");
 const intelList = document.querySelector("#intel-list");
 const intelRawToggle = document.querySelector("#intel-raw-toggle");
 const intelSourceButtons = [...document.querySelectorAll("[data-intel-source]")];
@@ -1517,6 +1520,8 @@ function resetAlignment() {
   alignmentCards.replaceChildren();
   alignmentSeries.replaceChildren();
   alignmentRows.replaceChildren();
+  alignmentChartTip.hidden = true;
+  alignmentChartMeta = null;
 }
 
 function alignmentCard(title, text) {
@@ -1639,6 +1644,7 @@ function renderAlignment(data) {
     alignmentRows.append(tr);
   }
   alignmentBody.hidden = false;
+  requestAnimationFrame(drawAlignmentChart);
 }
 
 async function loadAlignment() {
@@ -1663,11 +1669,173 @@ async function loadAlignment() {
     state.alignment = null;
     alignmentMeta.hidden = true;
     alignmentBody.hidden = true;
+    alignmentChartTip.hidden = true;
+    alignmentChartMeta = null;
     alignmentStatus.className = "alignment-status is-error";
     alignmentStatus.textContent = error.message || "对齐时间线加载失败。";
   } finally {
     if (token === alignmentToken) alignmentRefresh.disabled = false;
   }
+}
+
+function alignmentEventTone(events) {
+  let score = 0;
+  let count = 0;
+  for (const event of events || []) {
+    const value = Number(event.sentiment_score);
+    if (Number.isFinite(value)) {
+      score += value;
+      count += 1;
+    }
+  }
+  if (!count) return "neutral";
+  const average = score / count;
+  if (average >= 0.15) return "bullish";
+  if (average <= -0.15) return "bearish";
+  return "neutral";
+}
+
+function drawAlignmentChart() {
+  if (!alignmentChartCanvas) return;
+  const wrap = alignmentChartCanvas.parentElement;
+  const width = wrap.clientWidth;
+  const height = wrap.clientHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  alignmentChartCanvas.width = Math.max(1, Math.floor(width * dpr));
+  alignmentChartCanvas.height = Math.max(1, Math.floor(height * dpr));
+  const ctx = alignmentChartCanvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = "#0e1218";
+  ctx.fillRect(0, 0, width, height);
+  alignmentChartMeta = null;
+  alignmentChartTip.hidden = true;
+  const series = state.alignment?.market_series || [];
+  if (!series.length || width < 80 || height < 80) {
+    if (width >= 80 && height >= 80) {
+      ctx.fillStyle = COLOR.flat;
+      ctx.font = "14px Segoe UI, Microsoft YaHei, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("暂无日线序列", width / 2, height / 2);
+    }
+    return;
+  }
+  const closes = series.map((point) => Number(point.close));
+  let min = Math.min(...closes);
+  let max = Math.max(...closes);
+  const span = max - min || Math.max(Math.abs(max) * 0.01, 1);
+  min -= span * 0.08;
+  max += span * 0.08;
+  const pad = { l: 56, r: 16, t: 18, b: 28 };
+  const plotW = width - pad.l - pad.r;
+  const plotH = height - pad.t - pad.b;
+  const x = (index) => pad.l + (series.length === 1 ? plotW / 2 : (index / (series.length - 1)) * plotW);
+  const y = (value) => pad.t + ((max - value) / (max - min)) * plotH;
+  alignmentChartMeta = { series, pad, plotW, plotH, width, height, x, y };
+  ctx.font = "11px Consolas, Microsoft YaHei, monospace";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i <= 4; i += 1) {
+    const value = min + ((max - min) * i) / 4;
+    const gridY = y(value);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
+    ctx.beginPath();
+    ctx.moveTo(pad.l, gridY);
+    ctx.lineTo(width - pad.r, gridY);
+    ctx.stroke();
+    ctx.fillStyle = COLOR.flat;
+    ctx.textAlign = "right";
+    ctx.fillText(fmt(value), pad.l - 8, gridY);
+  }
+  const tickCount = Math.min(5, series.length);
+  for (let i = 0; i < tickCount; i += 1) {
+    const index = tickCount === 1 ? 0 : Math.round(((series.length - 1) * i) / (tickCount - 1));
+    const label = series[index].date.slice(5);
+    ctx.fillStyle = COLOR.flat;
+    ctx.textAlign = i === 0 ? "left" : (i === tickCount - 1 ? "right" : "center");
+    ctx.fillText(label, x(index), height - pad.b + 15);
+  }
+  for (let index = 0; index < series.length; index += 1) {
+    const events = series[index].events || [];
+    if (!events.length) continue;
+    const tone = alignmentEventTone(events);
+    const color = tone === "bullish" ? COLOR.up : (tone === "bearish" ? COLOR.down : COLOR.flat);
+    ctx.save();
+    ctx.globalAlpha = 0.34;
+    ctx.strokeStyle = color;
+    ctx.setLineDash([2, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x(index), pad.t);
+    ctx.lineTo(x(index), height - pad.b);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  series.forEach((point, index) => {
+    const cx = x(index);
+    const cy = y(closes[index]);
+    if (index === 0) ctx.moveTo(cx, cy);
+    else ctx.lineTo(cx, cy);
+  });
+  ctx.strokeStyle = "#e2b15a";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  for (let index = 0; index < series.length; index += 1) {
+    const events = series[index].events || [];
+    if (!events.length) continue;
+    const tone = alignmentEventTone(events);
+    const color = tone === "bullish" ? COLOR.up : (tone === "bearish" ? COLOR.down : COLOR.flat);
+    ctx.beginPath();
+    ctx.arc(x(index), y(closes[index]), 5.2, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = "#0e1218";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+}
+
+function showAlignmentChartTip(event) {
+  const meta = alignmentChartMeta;
+  if (!meta) return;
+  const rect = alignmentChartCanvas.getBoundingClientRect();
+  const mouseX = event.clientX - rect.left;
+  if (mouseX < meta.pad.l - 12 || mouseX > meta.width - meta.pad.r + 12) {
+    alignmentChartTip.hidden = true;
+    return;
+  }
+  const ratio = meta.series.length > 1
+    ? (mouseX - meta.pad.l) / meta.plotW
+    : 0;
+  const index = Math.max(0, Math.min(meta.series.length - 1, Math.round(ratio * (meta.series.length - 1))));
+  const point = meta.series[index];
+  alignmentChartTip.replaceChildren();
+  const heading = document.createElement("strong");
+  heading.textContent = point.date;
+  const priceLine = document.createElement("div");
+  priceLine.className = "tip-line";
+  const change = point.change_percent == null ? "—" : `${fmtSigned(point.change_percent)}%`;
+  priceLine.textContent = `收盘 ${fmt(point.close)} · 当日 ${change}`;
+  alignmentChartTip.append(heading, priceLine);
+  const events = point.events || [];
+  for (const item of events.slice(0, 3)) {
+    const line = document.createElement("div");
+    line.className = "tip-event";
+    const label = SENTIMENT_LABELS[item.sentiment_label] || item.sentiment_label || "";
+    line.textContent = `· ${label ? `[${label}] ` : ""}${item.title || "新闻"}`;
+    alignmentChartTip.append(line);
+  }
+  if (events.length > 3) {
+    const more = document.createElement("div");
+    more.className = "tip-event";
+    more.textContent = `另有 ${events.length - 3} 条新闻`;
+    alignmentChartTip.append(more);
+  }
+  alignmentChartTip.hidden = false;
+  const tipWidth = alignmentChartTip.offsetWidth || 240;
+  const left = Math.min(Math.max(8, mouseX + 12), Math.max(8, meta.width - tipWidth - 8));
+  alignmentChartTip.style.left = `${left}px`;
+  alignmentChartTip.style.top = "12px";
 }
 
 function addKitMetric(label, value) {
@@ -2091,6 +2259,10 @@ canvas.addEventListener("pointerleave", (event) => {
 reportButton.addEventListener("click", loadReport);
 reportDownload.addEventListener("click", downloadReport);
 alignmentRefresh.addEventListener("click", loadAlignment);
+alignmentChartCanvas.addEventListener("mousemove", showAlignmentChartTip);
+alignmentChartCanvas.addEventListener("mouseleave", () => {
+  alignmentChartTip.hidden = true;
+});
 kitCaseSelect.addEventListener("change", () => {
   state.kitCase = kitCaseSelect.value === "oos" ? "oos" : "baseline";
   loadKitDemo();
@@ -2103,11 +2275,14 @@ kitCaseSelect.addEventListener("change", () => {
   indicatorObserver.observe(indicatorWrap);
   const kitObserver = new ResizeObserver(() => drawKitChart());
   kitObserver.observe(kitCanvas.parentElement);
+  const alignmentObserver = new ResizeObserver(() => drawAlignmentChart());
+  alignmentObserver.observe(alignmentChartCanvas.parentElement);
 } else {
   window.addEventListener("resize", () => {
     drawChart();
     drawIndicatorChart();
     drawKitChart();
+    drawAlignmentChart();
   });
 }
 

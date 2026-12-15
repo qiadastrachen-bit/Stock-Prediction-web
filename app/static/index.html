@@ -177,6 +177,22 @@
       <div id="alignment-meta" class="report-summary" hidden></div>
       <div id="alignment-body" hidden>
         <div id="alignment-cards" class="alignment-cards"></div>
+        <div class="alignment-chart-panel">
+          <div class="alignment-chart-head">
+            <h3>新闻—盘面关联 · 近 60 个交易日</h3>
+            <div class="alignment-chart-legend" aria-label="图例">
+              <span><i class="is-line"></i>收盘价</span>
+              <span><i class="is-bullish"></i>利好新闻</span>
+              <span><i class="is-bearish"></i>利空新闻</span>
+              <span><i class="is-neutral"></i>中性新闻</span>
+            </div>
+          </div>
+          <div class="alignment-chart-wrap">
+            <canvas id="alignment-chart" aria-label="新闻与盘面关联图"></canvas>
+            <div id="alignment-chart-tip" class="alignment-chart-tip" hidden></div>
+          </div>
+          <p class="alignment-chart-note">只显示 decision_time 之前可见的日线；事件标记为回看窗口内纳入的新闻，仅作关联背景，不进入联合结论。</p>
+        </div>
         <div id="alignment-series" class="alignment-series"></div>
         <div class="alignment-table-wrap">
           <table class="alignment-table">

@@ -102,5 +102,5 @@ app/main.py              接口、来源元数据和 X-Data-Source
 - **指标上下文**：`/indicators` 对 1d 的 1M/3M 请求使用 6M 日线上下文计算 MA60/MACD/RSI/BOLL，再裁回请求区间；`/history` 仍严格返回请求范围。不能把上下文回看理解成修改了请求区间或把未来数据混入。
 - **新闻窗口**：新闻只使用 `published_at ≤ decision_time` 且落在 `window_hours` 内的记录；`/api/intel` 可用 `before`/`since` 复现同一过滤。规则情绪是确定性基线，不是投资结论。
 - **KiT 与报告**：报告接口返回 JSON 和 Markdown。KiT 保留 `300260.SZ / 2026-01-26` 样本内案例，并新增 `300260.SZ / 2026-12-08 15:00` 样本外案例（新浪 30m、640 根历史、40 根预测、K=16）；只有 symbol/period/decision_time 同时匹配时才把 KiT 指标纳入联合判断，否则明确写“未参与结论”，不把固定案例的数字混入当前标的结论。JSON 不暴露真实未来 OHLCV/实际收益；实际未来只用于离线验证，不进入报告。
-- **对齐时间线**：`/alignment` 返回同一 decision_time 下的全部新闻/公告行，`included` 与 `reason` 明确区分纳入、早于窗口和晚于决策时刻；`sentiment_series` 给出按日情绪序列；新闻发布日涨跌只作新闻—盘面关联背景，不进入结论。`as_of` 分开标出 market/news/kit，便于核对三侧时间点。
+- **对齐时间线**：`/alignment` 返回同一 decision_time 下的全部新闻/公告行，`included` 与 `reason` 明确区分纳入、早于窗口和晚于决策时刻；`sentiment_series` 给出按日情绪序列；`market_series` 给出 decision_time 截断后的近 60 个交易日收盘价和当日纳入新闻事件；新闻发布日涨跌和关联图只作新闻—盘面关联背景，不进入结论。`as_of` 分开标出 market/news/kit，便于核对三侧时间点。
 - **边界**：本文件只覆盖真实行情、新闻和报告的数据口径；KiT 模型、权重和训练数据许可见其各自官方仓库/模型卡。
