@@ -4,7 +4,7 @@
 > 日期：2026-12-15  
 > 审核依据：`logs/2026-12-15.md` 第 367–378 行“22:50 审核”  
 > 当前部署：`http://bupt.ibyteai.com:22949/`（阶段三 V2）  
-> 状态：指标修复、P2 新闻分析、P4 报告增量、KiT 样本外/多案例、对齐时间线、情绪指数历史序列、情景样例均已完成；KiT 实时/最新时刻推理、服务自启、1m/5m 分时口径仍待确认。
+> 状态：指标修复、P2 新闻分析、P4 报告增量、KiT 样本外/多案例、对齐时间线、情绪指数历史序列、情景样例、用户级 systemd + linger 自启均已完成；KiT 实时/最新时刻推理、1m/5m 分时口径列作后续扩展。
 
 ## 1. 审核结论与整改映射
 
@@ -16,7 +16,7 @@
 | 无自动报告 | 新增 `/api/v1/stocks/{symbol}/report`，页面“自动研判报告”区块，输出 JSON 与 Markdown |
 | 无 KiT 与当前标的/新闻对齐；KiT 仍是 300260.SZ 固定案例且 in-sample | 保留基线固定案例，新增 300260.SZ / 2026-12-08 样本外案例（新浪 30m、1056 根、640 历史 + 40 预测、K=16），页面支持多案例切换；匹配 symbol/period/decision_time 的报告使用 KiT 并标 `in_sample=false`；其他标的/时刻仍显式未对齐，不伪造实时 KiT |
 | 30m 是否满足“分时”口径 | 本版保留 30m 分钟级 K 线；如果课程口径要求 1m/5m/15m，需下一步新增周期 |
-| 是否让 22949 服务在服务器重启后自启 | 本版仍由 `nohup` 启动，不擅自改系统级服务；保留为待确认项 |
+| 是否让 22949 服务在服务器重启后自启 | 2026-12-15 用户授权后已切换为用户级 systemd（`stock-web.service`，enabled）并设置 `Linger=yes`；已通过 service restart 验证 |
 
 ## 2. V2 范围
 
@@ -33,7 +33,6 @@
 - KiT 的实时/最新 bar 推理，以及面向任意当前标的的实时 KiT 对齐；
 - LLM 情绪增强或 LLM 润色报告；
 - 1m/5m/15m 分时周期扩展；
-- 服务器重启自启（需要确认用户级 systemd、cron 或管理员支持）；
 - 投资建议或自动交易。
 
 ## 3. P2 新闻情绪与证据
@@ -82,7 +81,7 @@
 1. **KiT 实时/最新时刻**：本次 OOS 是历史案例，官方 `infer_for_pred.py` 要求 anchor 后仍有 40 根真实 bars；要在最新 bar 做预测需改低层推理并接受无真值评估，GPU 运行约 64s/案例，是否上线实时需确认。  
 2. **KiT 多案例扩展**：已有一个基线 + 一个 OOS 案例；`instruments.json` 虽列有 3914 个标的，但当前只有 `300260.SZ` 的 30m parquet。更多股票或更多样本外案例需补充近端 30m 数据；若要用更早锚点，还需同时间窗历史新闻/公告源。  
 3. **30m / 分时口径**：30m 属分钟级 K 线；若老师要求标准分时（1m/5m/15m），需扩展周期与缓存键。  
-4. **重启自启**：已提供 `scripts/start_server.sh` 与 `scripts/stock-web.service`。服务器实测 `systemctl --user is-system-running=running`、`Linger=no`；仅启用 unit 不能保证重启后启动，需要 `loginctl enable-linger s2024212949`（会写个人目录之外）。当前仍为 nohup，未执行 linger 或启动 unit，待用户授权；可先在停止 nohup 后执行 `systemctl --user enable --now stock-web.service`，再由用户决定 linger。
+4. **重启自启**：2026-12-15 用户授权后已完成：设置 `Linger=yes`，安装并启用 `~/.config/systemd/user/stock-web.service`，停掉 nohup 后由 systemd 接管 22949；`systemctl --user restart` 与健康检查通过。没有执行服务器重启，重启自启依据 linger+enabled 配置。
 
 ## 7. 对齐与收官增量（2026-12-15 晚）
 
@@ -95,3 +94,4 @@
   - `2026-12-08 SZ300260`：新闻中性、KiT偏多（OOS KiT 对齐，`in_sample=false`）。
 - **情绪指数历史序列**：对齐接口返回最近按日 sentiment series；页面显示近 14 日 chip。
 - **测试**：49 项通过；新增对齐接口测试和“利好+盘面弱/利空+盘面强”情景逻辑测试。
+- **重启自启**：22949 已由用户级 systemd 管理，`Linger=yes`；从 nohup 切换后重启 service 检查通过。

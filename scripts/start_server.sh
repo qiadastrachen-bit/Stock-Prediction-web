@@ -7,6 +7,15 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# Do not silently replace a systemd-managed instance with a nohup process.
+if command -v systemctl >/dev/null 2>&1; then
+  if systemctl --user is-enabled --quiet stock-web.service 2>/dev/null \
+     || systemctl --user is-active --quiet stock-web.service 2>/dev/null; then
+    echo "stock-web.service is enabled/active; use: systemctl --user restart stock-web.service" >&2
+    exit 1
+  fi
+fi
+
 PORT="${PORT:-22949}"
 MARKET_PROVIDER="${MARKET_PROVIDER:-sina}"
 TMPDIR="${TMPDIR:-$ROOT/.tmp}"
