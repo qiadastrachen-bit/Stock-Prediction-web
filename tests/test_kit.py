@@ -76,6 +76,33 @@ class KitDemoTest(unittest.TestCase):
 
         walk(data)
 
+    def test_endpoint_serves_sample_out_case(self):
+        response = self.client.get("/api/v1/kit/demo", params={"case": "oos"})
+        self.assertEqual(response.status_code, 200, response.text)
+        data = response.json()
+        self.assertEqual(data["symbol"], "300260.SZ")
+        self.assertEqual(data["decision_time"], "2026-12-08 15:00")
+        self.assertFalse(data["model"]["in_sample"])
+        self.assertEqual(data["data"]["repository"], "sina_public_api")
+        self.assertIn("样本外", data["notice"])
+        forbidden = {"act_ohlcv", "act_ret", "act_percentile", "act_in_q05_q95", "actual_future", "future_actual", "curve_corr"}
+
+        def walk(value):
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    self.assertNotIn(key, forbidden)
+                    self.assertFalse(key.startswith("act_"))
+                    walk(child)
+            elif isinstance(value, list):
+                for child in value:
+                    walk(child)
+
+        walk(data)
+
+    def test_unknown_kit_case_is_rejected(self):
+        response = self.client.get("/api/v1/kit/demo", params={"case": "missing"})
+        self.assertEqual(response.status_code, 422)
+
     def test_loader_rejects_actual_future_field(self):
         payload = load_kit_demo()
         payload["act_ret"] = 0.1
@@ -97,7 +124,7 @@ class KitDemoTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('id="kit"', response.text)
         self.assertIn('id="kit-chart"', response.text)
-        self.assertIn("固定案例 / 预计算 / 非实时 / 样本内 / 非阶段三最终版", response.text)
+        self.assertIn("固定案例 / 预计算 / 非实时 / 非阶段三最终版", response.text)
 
 
 if __name__ == "__main__":

@@ -25,7 +25,9 @@ const state = {
   intel: null,
   lastFetch: null,
   kit: null,
+  kitCase: "baseline",
   report: null,
+  reportDecisionTime: "",
 };
 
 let symbolToken = 0;
@@ -112,6 +114,9 @@ const intelSortButtons = [...document.querySelectorAll("[data-intel-sort]")];
 const kitSection = document.querySelector("#kit");
 const kitMeta = document.querySelector("#kit-meta");
 const kitWarning = document.querySelector("#kit-warning");
+const kitCaseSelect = document.querySelector("#kit-case");
+const kitCaseBadge = document.querySelector("#kit-case-badge");
+const kitAlignedLink = document.querySelector("#kit-aligned-link");
 const kitMetrics = document.querySelector("#kit-metrics");
 const kitStatus = document.querySelector("#kit-status");
 const kitMethod = document.querySelector("#kit-method");
@@ -1403,6 +1408,7 @@ async function loadIntel() {
 function resetReport() {
   reportToken += 1;
   state.report = null;
+  state.reportDecisionTime = "";
   reportStatus.className = "report-status";
   reportStatus.textContent = "点击生成当前标的的综合研判。";
   reportButton.disabled = false;
@@ -1430,6 +1436,7 @@ function renderReport(data) {
     reportChip(`联合情景 ${data.fusion.label}`),
     reportChip(data.kit.used_in_conclusion ? "KiT 已对齐" : "KiT 未对齐", data.kit.used_in_conclusion ? "" : "warn"),
   ];
+  if (data.mode === "historical") chips.unshift(reportChip("历史回看"));
   reportSummary.replaceChildren(...chips);
   reportSummary.hidden = false;
   reportBody.textContent = data.markdown || "";
@@ -1445,6 +1452,7 @@ async function loadReport() {
   reportStatus.textContent = `正在生成 ${state.symbol} 的自动研判报告…`;
   try {
     const params = new URLSearchParams({ period: state.period, range: state.range });
+    if (state.reportDecisionTime) params.set("decision_time", state.reportDecisionTime);
     const data = await api(`/api/v1/stocks/${encodeURIComponent(state.symbol)}/report?${params}`);
     if (token !== reportToken) return;
     state.report = data;
@@ -1475,6 +1483,12 @@ function downloadReport() {
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
+}
+
+function scrollToHashTarget() {
+  if (!location.hash) return;
+  const target = document.querySelector(location.hash);
+  if (target) target.scrollIntoView({ block: "start" });
 }
 
 function addKitMetric(label, value) {
@@ -1629,14 +1643,33 @@ function renderKitDemo(data) {
   addKitMetric("路径内波动", fmtPct(metrics.within_path_volatility, 2));
   addKitMetric("路径数", `${metrics.path_count} 条`);
   const inSample = Boolean(data.model && data.model.in_sample);
-  kitWarning.hidden = !inSample;
   if (inSample) {
+    kitWarning.hidden = false;
     setText(
       kitWarning,
       `注意：本案锚点位于模型训练区间内（训练截止 ${data.model.training_cutoff}），仅用于验证推理链路，不能作为样本外预测效果证明。`,
     );
   } else {
-    setText(kitWarning, "");
+    kitWarning.hidden = false;
+    setText(
+      kitWarning,
+      `样本外历史案例：锚点晚于训练截止 ${data.model?.training_cutoff || "—"}；单一案例不足以证明泛化能力。`,
+    );
+  }
+  setText(kitCaseBadge, `${inSample ? "样本内" : "样本外"} / 预计算 / 非实时`);
+  kitAlignedLink.hidden = inSample;
+  if (inSample) {
+    kitAlignedLink.removeAttribute("href");
+  } else {
+    const query = new URLSearchParams({
+      symbol: data.symbol,
+      period: data.period,
+      range: data.period === "1d" ? "3M" : "1M",
+      decision_time: data.decision_time,
+      report: "1",
+      kit: state.kitCase,
+    });
+    kitAlignedLink.href = `/?${query}`;
   }
   setText(kitStatus, "预计算结果已加载；页面仅读取 JSON，不触发推理。");
   if (data.model && data.model.code_commit) {
@@ -1659,7 +1692,8 @@ function renderKitDemo(data) {
 
 async function loadKitDemo() {
   try {
-    const data = await api("/api/v1/kit/demo");
+    const query = state.kitCase === "oos" ? "?case=oos" : "";
+    const data = await api(`/api/v1/kit/demo${query}`);
     renderKitDemo(data);
   } catch (error) {
     state.kit = null;
@@ -1877,6 +1911,10 @@ canvas.addEventListener("pointerleave", (event) => {
 
 reportButton.addEventListener("click", loadReport);
 reportDownload.addEventListener("click", downloadReport);
+kitCaseSelect.addEventListener("change", () => {
+  state.kitCase = kitCaseSelect.value === "oos" ? "oos" : "baseline";
+  loadKitDemo();
+});
 
   if ("ResizeObserver" in window) {
   const observer = new ResizeObserver(() => drawChart());
@@ -1898,6 +1936,8 @@ state.range = ["1M", "3M", "6M"].includes(params.get("range")) ? params.get("ran
 state.period = ["1d", "30m"].includes(params.get("period")) ? params.get("period") : "1d";
 state.indicator = ["macd", "rsi", "boll"].includes(params.get("indicator")) ? params.get("indicator") : "macd";
 state.view = readView();
+state.kitCase = params.get("kit") === "oos" ? "oos" : "baseline";
+kitCaseSelect.value = state.kitCase;
 syncRangeButtons();
 syncViewButtons();
 syncPeriodButtons();
@@ -1908,5 +1948,8 @@ loadBoard();
 renderIntel();
 loadKitDemo();
 loadSymbol(params.get("symbol") || DEFAULT_SYMBOL).then(() => {
-  if (params.get("report") === "1" && state.quote) loadReport();
+  if (params.get("report") === "1" && state.quote) {
+    state.reportDecisionTime = params.get("decision_time") || "";
+    loadReport().then(scrollToHashTarget);
+  }
 });

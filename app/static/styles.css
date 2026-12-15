@@ -647,6 +647,41 @@ input::placeholder { color: #6f7788; }
 
 .report-download { margin-top: 12px; }
 
+.kit-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.kit-case-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font: 12px/1.5 var(--mono);
+}
+
+.kit-case-label select {
+  padding: 6px 8px;
+  border: 1px solid var(--hair);
+  background: transparent;
+  color: var(--ink);
+  font: 12px/1.5 var(--mono);
+}
+
+.kit-aligned-link {
+  display: inline-flex;
+  align-items: center;
+  color: var(--amber);
+  font: 12px/1.5 var(--mono);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 194, 102, 0.5);
+}
+
+.kit-aligned-link[hidden] { display: none; }
+
 .chart-note,
 footer p {
   color: var(--muted);

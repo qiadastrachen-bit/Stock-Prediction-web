@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from app.indicators import compute_indicators
 from app.intel.adapter import UpstreamError
 from app.intel.service import fetch_and_store, read_intel
-from app.kit import KitDemoError, load_kit_demo
+from app.kit import OOS_DEMO_PATH, KitDemoError, load_kit_demo
 from app.market.service import MarketUnavailableError, market_service
 from app.market_data import PERIODS, RANGE_BARS, UnknownSymbolError
 from app.prediction import forecast_from_candles
@@ -169,7 +169,7 @@ class IntelFetchRequest(BaseModel):
 
 app = FastAPI(
     title="纸带 · A 股行情研判终端",
-    version="1.2.0",
+    version="1.3.0",
     default_response_class=UTF8JSONResponse,
     description="课程演示用 A 股行情与技术指标终端；真实行情失败时回退为明确标识的模拟数据。",
 )
@@ -261,9 +261,14 @@ def health(response: Response):
 
 
 @app.get("/api/v1/kit/demo", summary="读取 KiT 固定案例的预计算结果")
-def kit_demo():
+def kit_demo(case: str = Query("baseline", description="baseline 或 oos")):
+    if case not in ("baseline", "oos"):
+        raise HTTPException(
+            status_code=422,
+            detail={"message": "case 仅支持 baseline 或 oos", "case": case},
+        )
     try:
-        return load_kit_demo()
+        return load_kit_demo(OOS_DEMO_PATH if case == "oos" else None)
     except KitDemoError as exc:
         raise HTTPException(
             status_code=503,
@@ -429,6 +434,7 @@ def stock_report(
     period: str = Query("1d", description="1d 或 30m"),
     range: str = Query("3M", description="1M、3M 或 6M"),
     window_hours: int = Query(72, ge=1, le=720, description="新闻回看窗口（小时）"),
+    decision_time: str | None = Query(None, description="可选：历史决策时刻 YYYY-MM-DD HH:MM"),
 ):
     if period not in PERIODS:
         raise HTTPException(
@@ -445,7 +451,13 @@ def stock_report(
             },
         )
     try:
-        report = build_report(symbol, period=period, range_key=range, window_hours=window_hours)
+        report = build_report(
+            symbol,
+            period=period,
+            range_key=range,
+            window_hours=window_hours,
+            decision_time=decision_time,
+        )
     except UnknownSymbolError as exc:
         raise _not_found(exc.symbol) from exc
     except MarketUnavailableError as exc:

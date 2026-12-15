@@ -13,6 +13,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEMO_PATH = PROJECT_ROOT / "data" / "kit" / "demo.json"
+OOS_DEMO_PATH = PROJECT_ROOT / "data" / "kit" / "demo_oos.json"
 
 REQUIRED_FIELDS = (
     "schema_version",

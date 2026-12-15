@@ -102,6 +102,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--code", help="stock code, e.g. 300260.SZ")
     parser.add_argument("--scale", help="timescale, e.g. 30m")
     parser.add_argument("--dataset-commit", default="unknown")
+    parser.add_argument(
+        "--dataset-repository",
+        default=DATA_REPOSITORY,
+        help="provenance of the parquet data (default: official HF demo dataset)",
+    )
     parser.add_argument("--code-commit", help="KiT git commit; detected from --kit-root when omitted")
     parser.add_argument("--computed-on", default="local GPU")
     parser.add_argument("--generated-at", help="override generated_at timestamp")
@@ -198,6 +203,11 @@ def main(argv: list[str] | None = None) -> int:
             f" 注意：锚点早于该 checkpoint 的训练截止日 {training_cutoff}，"
             "属于训练区间内案例，不能用于评估样本外预测能力。"
         )
+    else:
+        notice += (
+            f" 本案锚点晚于该 checkpoint 的训练截止日 {training_cutoff}，"
+            "属于样本外历史案例；单一案例仍不足以证明泛化能力。"
+        )
 
     paths = np.round(close, 4).tolist()
     prediction_timestamps = timestamps
@@ -260,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
             "in_sample": in_sample,
         },
         "data": {
-            "repository": DATA_REPOSITORY,
+            "repository": args.dataset_repository,
             "dataset_commit": args.dataset_commit,
             "market": "ashare",
             "parquet": f"ashare/{scale}/{code}.parquet",
