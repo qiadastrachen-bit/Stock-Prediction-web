@@ -22,6 +22,7 @@
       <p class="brand-sub">A 股行情研判终端</p>
       <div class="top-status">
         <a class="top-link" href="#report">自动报告</a>
+        <a class="top-link" href="#alignment">对齐时间线</a>
         <a class="top-link" href="#kit">KiT 基线</a>
         <a class="top-link" href="#intel">场外信息</a>
         <span class="demo-badge" data-source-badge>模拟行情 / DEMO</span>
@@ -162,6 +163,37 @@
       <div id="report-summary" class="report-summary" hidden></div>
       <pre id="report-body" class="report-body" hidden></pre>
       <button id="report-download" class="report-download" type="button" hidden>下载 Markdown</button>
+    </section>
+
+    <section id="alignment" class="alignment" aria-labelledby="alignment-title">
+      <div class="alignment-head">
+        <div>
+          <h2 id="alignment-title">对齐时间线</h2>
+          <p class="alignment-note">同一 decision_time 下查看新闻/公告、技术指标和 KiT；明确标注纳入/剔除，决策时刻之后的新闻不进入结论；新闻发布当日涨跌仅作关联背景。</p>
+        </div>
+        <button id="alignment-refresh" class="alignment-button" type="button">刷新对齐</button>
+      </div>
+      <p id="alignment-status" class="alignment-status" role="status">正在准备对齐时间线…</p>
+      <div id="alignment-meta" class="report-summary" hidden></div>
+      <div id="alignment-body" hidden>
+        <div id="alignment-cards" class="alignment-cards"></div>
+        <div id="alignment-series" class="alignment-series"></div>
+        <div class="alignment-table-wrap">
+          <table class="alignment-table">
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>类型</th>
+                <th>标题</th>
+                <th>当日涨跌</th>
+                <th>情绪 / 事件</th>
+                <th>纳入结论</th>
+              </tr>
+            </thead>
+            <tbody id="alignment-rows"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <section id="kit" class="kit" data-state="loading" aria-labelledby="kit-title">

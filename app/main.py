@@ -19,7 +19,7 @@ from app.kit import OOS_DEMO_PATH, KitDemoError, load_kit_demo
 from app.market.service import MarketUnavailableError, market_service
 from app.market_data import PERIODS, RANGE_BARS, UnknownSymbolError
 from app.prediction import forecast_from_candles
-from app.report import build_report
+from app.report import build_alignment, build_report
 
 logger = logging.getLogger("app")
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -466,6 +466,47 @@ def stock_report(
         raise HTTPException(status_code=422, detail={"message": str(exc)}) from exc
     response.headers["X-Data-Source"] = report["sources"]["market"]
     return report
+
+
+@app.get("/api/v1/stocks/{symbol}/alignment", summary="返回 decision_time 对齐时间线")
+def stock_alignment(
+    symbol: str,
+    response: Response,
+    period: str = Query("1d", description="1d 或 30m"),
+    range: str = Query("3M", description="1M、3M 或 6M"),
+    window_hours: int = Query(72, ge=1, le=720, description="新闻回看窗口（小时）"),
+    decision_time: str | None = Query(None, description="可选：历史决策时刻 YYYY-MM-DD HH:MM"),
+):
+    if period not in PERIODS:
+        raise HTTPException(
+            status_code=422,
+            detail={"message": "period 仅支持 1d 或 30m", "period": period},
+        )
+    if range not in RANGE_BARS[period]:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "message": "range 仅支持 1M、3M 或 6M",
+                "range": range,
+                "period": period,
+            },
+        )
+    try:
+        alignment = build_alignment(
+            symbol,
+            period=period,
+            range_key=range,
+            window_hours=window_hours,
+            decision_time=decision_time,
+        )
+    except UnknownSymbolError as exc:
+        raise _not_found(exc.symbol) from exc
+    except MarketUnavailableError as exc:
+        raise _market_unavailable(symbol, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail={"message": str(exc)}) from exc
+    response.headers["X-Data-Source"] = alignment["sources"]["market"]
+    return alignment
 
 
 @app.post("/api/intel/fetch", summary="抓取并入库场外信息")

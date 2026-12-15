@@ -28,6 +28,7 @@ const state = {
   kitCase: "baseline",
   report: null,
   reportDecisionTime: "",
+  alignment: null,
 };
 
 let symbolToken = 0;
@@ -39,6 +40,7 @@ let activeIndex = null;
 let lastDrawKey = "";
 let dataVersion = 0;
 let reportToken = 0;
+let alignmentToken = 0;
 let suggestTimer = 0;
 let suggestController = null;
 let suggestIndex = -1;
@@ -106,6 +108,14 @@ const reportStatus = document.querySelector("#report-status");
 const reportSummary = document.querySelector("#report-summary");
 const reportBody = document.querySelector("#report-body");
 const reportDownload = document.querySelector("#report-download");
+const alignmentSection = document.querySelector("#alignment");
+const alignmentRefresh = document.querySelector("#alignment-refresh");
+const alignmentStatus = document.querySelector("#alignment-status");
+const alignmentMeta = document.querySelector("#alignment-meta");
+const alignmentBody = document.querySelector("#alignment-body");
+const alignmentCards = document.querySelector("#alignment-cards");
+const alignmentSeries = document.querySelector("#alignment-series");
+const alignmentRows = document.querySelector("#alignment-rows");
 const intelList = document.querySelector("#intel-list");
 const intelRawToggle = document.querySelector("#intel-raw-toggle");
 const intelSourceButtons = [...document.querySelectorAll("[data-intel-source]")];
@@ -1035,6 +1045,7 @@ async function fetchSeries(symbol, period, range) {
 async function loadHistory(range) {
   const current = ++historyToken;
   const previous = state.range;
+  resetAlignment();
   state.range = range;
   syncRangeButtons();
   busy.history = true;
@@ -1050,6 +1061,7 @@ async function loadHistory(range) {
     drawChart();
     drawIndicatorChart();
     syncUrl();
+    loadAlignment();
     statusNode.textContent = "";
     if (state.quote && !consistent(state.quote, history)) {
       showBanner("报价和 K 线不是同一份数据，请重试。", { retry: true });
@@ -1077,6 +1089,7 @@ async function loadSymbol(symbol) {
   historyToken += 1;
   predictionToken += 1;
   resetReport();
+  resetAlignment();
   state.symbol = code;
   input.value = code;
   activeIndex = null;
@@ -1130,6 +1143,7 @@ async function loadSymbol(symbol) {
       setIntelQuery(quote.symbol);
       loadIntel();
     }
+    loadAlignment();
   } catch (error) {
     if (current !== symbolToken) return;
     state.quote = null;
@@ -1489,6 +1503,171 @@ function scrollToHashTarget() {
   if (!location.hash) return;
   const target = document.querySelector(location.hash);
   if (target) target.scrollIntoView({ block: "start" });
+}
+
+function resetAlignment() {
+  alignmentToken += 1;
+  state.alignment = null;
+  alignmentStatus.className = "alignment-status";
+  alignmentStatus.textContent = "正在准备对齐时间线…";
+  alignmentRefresh.disabled = false;
+  alignmentMeta.replaceChildren();
+  alignmentMeta.hidden = true;
+  alignmentBody.hidden = true;
+  alignmentCards.replaceChildren();
+  alignmentSeries.replaceChildren();
+  alignmentRows.replaceChildren();
+}
+
+function alignmentCard(title, text) {
+  const card = document.createElement("div");
+  card.className = "alignment-card";
+  const heading = document.createElement("h3");
+  heading.textContent = title;
+  const paragraph = document.createElement("p");
+  paragraph.textContent = text;
+  card.append(heading, paragraph);
+  return card;
+}
+
+function renderAlignment(data) {
+  const modeLabel = data.mode === "historical" ? "历史回看" : "当前快照";
+  alignmentStatus.className = "alignment-status";
+  alignmentStatus.textContent = `已加载 · decision_time ${data.decision_time} · ${modeLabel} · 新闻纳入 ${data.counts.included} / 剔除 ${data.counts.excluded}（全部 ${data.counts.all}）`;
+  const chips = [
+    reportChip(`决策时刻 ${data.decision_time}`),
+    reportChip(modeLabel),
+    reportChip(`窗口 ${data.window_hours} 小时`),
+    reportChip(`纳入 ${data.counts.included} / 剔除 ${data.counts.excluded}`),
+    reportChip(data.kit.used_in_conclusion ? "KiT 已对齐" : "KiT 未对齐", data.kit.used_in_conclusion ? "" : "warn"),
+  ];
+  alignmentMeta.replaceChildren(...chips);
+  alignmentMeta.hidden = false;
+
+  const tech = data.technical;
+  const maText = [tech.ma5, tech.ma20, tech.ma60]
+    .map((value) => (value == null ? "—" : fmt(value)))
+    .join(" / ");
+  alignmentCards.replaceChildren(
+    alignmentCard(
+      "盘面侧 · 技术指标",
+      `${tech.bias}（信号 ${fmtSigned(tech.score)}） · as_of ${tech.as_of} · MA5/20/60 ${maText}`,
+    ),
+    alignmentCard(
+      "KiT 多路径",
+      data.kit.used_in_conclusion && data.kit.case
+        ? `${data.kit.case.symbol} / ${data.kit.case.period} / ${data.kit.case.decision_time} · K=${data.kit.case.k_paths} · `
+          + `中位 ${fmtPct(data.kit.case.metrics.median_return, 1, true)} · 上涨路径 ${fmtPct(data.kit.case.metrics.up_path_share, 1)} · `
+          + `${data.kit.case.in_sample ? "样本内" : "样本外"}`
+        : (data.kit.reason || "当前没有可对齐的 KiT 结果。"),
+    ),
+    alignmentCard(
+      "新闻情绪窗口",
+      `样本 ${data.sentiment.sample_count} 条 · 指数 ${fmtSigned(data.sentiment.score)}（`
+        + `${SENTIMENT_LABELS[data.sentiment.label] || data.sentiment.label}） · `
+        + `偏多 ${data.sentiment.bullish} / 偏空 ${data.sentiment.bearish} / 中性 ${data.sentiment.neutral} · `
+        + `利好事件 ${data.sentiment.positive_events} / 利空事件 ${data.sentiment.negative_events}`,
+    ),
+  );
+
+  alignmentSeries.replaceChildren();
+  const seriesTitle = document.createElement("span");
+  seriesTitle.className = "alignment-series-title";
+  seriesTitle.textContent = "情绪指数历史（按日）";
+  alignmentSeries.append(seriesTitle);
+  if (!data.sentiment_series?.length) {
+    const empty = document.createElement("span");
+    empty.className = "alignment-reason";
+    empty.textContent = "暂无历史序列";
+    alignmentSeries.append(empty);
+  } else {
+    const series = data.sentiment_series.slice(-14);
+    for (const item of series) {
+      const chip = document.createElement("span");
+      chip.className = `sentiment-badge is-${item.label}`;
+      chip.textContent = `${String(item.date).slice(5)} ${fmtSigned(item.score)}`;
+      chip.title = `${item.sample_count} 条样本 · 利好事件 ${item.positive_events} / 利空事件 ${item.negative_events}`;
+      alignmentSeries.append(chip);
+    }
+  }
+
+  alignmentRows.replaceChildren();
+  for (const row of data.rows) {
+    const tr = document.createElement("tr");
+    if (!row.included) tr.className = "is-excluded";
+    const time = document.createElement("td");
+    time.textContent = row.time || "—";
+    const kind = document.createElement("td");
+    kind.textContent = row.type || "新闻";
+    const title = document.createElement("td");
+    title.append(intelArticleLink(row));
+    const dailyReturn = document.createElement("td");
+    if (row.daily_return_percent == null) {
+      dailyReturn.textContent = "—";
+    } else {
+      const returnText = document.createElement("span");
+      returnText.className = direction(row.daily_return_percent);
+      returnText.textContent = `${fmtSigned(row.daily_return_percent)}%`;
+      dailyReturn.append(returnText);
+      dailyReturn.title = "新闻发布当日的日线涨跌（仅作新闻—盘面关联背景，不进入联合结论）";
+    }
+    const sentimentCell = document.createElement("td");
+    const sentimentWrap = document.createElement("div");
+    sentimentWrap.className = "alignment-sentiment";
+    const label = row.sentiment_label || "neutral";
+    const badge = document.createElement("span");
+    badge.className = `sentiment-badge is-${label}`;
+    badge.textContent = `${SENTIMENT_LABELS[label] || label} ${fmtSigned(row.sentiment_score ?? 0)}`;
+    sentimentWrap.append(badge);
+    for (const event of (row.events || []).slice(0, 4)) {
+      const chip = document.createElement("span");
+      chip.className = `event-chip is-${event.polarity || "neutral"}`;
+      chip.textContent = event.type || "事件";
+      chip.title = event.evidence || "";
+      sentimentWrap.append(chip);
+    }
+    sentimentCell.append(sentimentWrap);
+    const included = document.createElement("td");
+    const includeBadge = document.createElement("span");
+    includeBadge.className = `alignment-include ${row.included ? "is-included" : "is-excluded"}`;
+    includeBadge.textContent = row.included ? "纳入" : "剔除";
+    const reason = document.createElement("p");
+    reason.className = "alignment-reason";
+    reason.textContent = row.reason || "";
+    included.append(includeBadge, reason);
+    tr.append(time, kind, title, dailyReturn, sentimentCell, included);
+    alignmentRows.append(tr);
+  }
+  alignmentBody.hidden = false;
+}
+
+async function loadAlignment() {
+  if (!state.symbol) return;
+  const token = ++alignmentToken;
+  alignmentRefresh.disabled = true;
+  alignmentStatus.className = "alignment-status";
+  alignmentStatus.textContent = `正在加载 ${state.symbol} 的对齐时间线…`;
+  try {
+    const params = new URLSearchParams({
+      period: state.period,
+      range: state.range,
+      window_hours: "72",
+    });
+    if (state.reportDecisionTime) params.set("decision_time", state.reportDecisionTime);
+    const data = await api(`/api/v1/stocks/${encodeURIComponent(state.symbol)}/alignment?${params}`);
+    if (token !== alignmentToken) return;
+    state.alignment = data;
+    renderAlignment(data);
+  } catch (error) {
+    if (token !== alignmentToken) return;
+    state.alignment = null;
+    alignmentMeta.hidden = true;
+    alignmentBody.hidden = true;
+    alignmentStatus.className = "alignment-status is-error";
+    alignmentStatus.textContent = error.message || "对齐时间线加载失败。";
+  } finally {
+    if (token === alignmentToken) alignmentRefresh.disabled = false;
+  }
 }
 
 function addKitMetric(label, value) {
@@ -1911,6 +2090,7 @@ canvas.addEventListener("pointerleave", (event) => {
 
 reportButton.addEventListener("click", loadReport);
 reportDownload.addEventListener("click", downloadReport);
+alignmentRefresh.addEventListener("click", loadAlignment);
 kitCaseSelect.addEventListener("change", () => {
   state.kitCase = kitCaseSelect.value === "oos" ? "oos" : "baseline";
   loadKitDemo();
@@ -1950,6 +2130,7 @@ loadKitDemo();
 loadSymbol(params.get("symbol") || DEFAULT_SYMBOL).then(() => {
   if (params.get("report") === "1" && state.quote) {
     state.reportDecisionTime = params.get("decision_time") || "";
+    loadAlignment();
     loadReport().then(scrollToHashTarget);
   }
 });

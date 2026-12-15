@@ -65,6 +65,7 @@ python3 -m venv .venv
 | `GET /api/v1/stocks/{symbol}/indicators?range=1M&period=1d` | 后端技术指标；与 K 线按时间一一对应 |
 | `GET /api/v1/stocks/{symbol}/prediction` | 下一交易日的规则预测。`summary` 是完整说明，`target_date` 是预测交易日 |
 | `GET /api/v1/stocks/{symbol}/report?period=1d&range=3M&window_hours=72` | 自动研判报告（JSON + `markdown`）：技术面、窗口内新闻情绪/证据、KiT 对齐状态和联合情景；可带 `decision_time=YYYY-MM-DD HH:MM` 做历史时点回看 |
+| `GET /api/v1/stocks/{symbol}/alignment?period=1d&range=3M&window_hours=72` | 对齐时间线：新闻/公告的加入与剔除标记、情绪指数、技术面、KiT 状态和日线涨跌关联 |
 | `GET /api/v1/kit/demo?case=baseline` | KiT 固定案例只读预计算结果；`case=oos` 返回 `300260.SZ / 2026-12-08 15:00` 样本外案例 |
 
 历史点按时间升序，字段为 `time`、`open`、`high`、`low`、`close`、`volume`；30 分钟线的 `time` 带时分。报价的最新价等于该标的当前周期最后一根的收盘价。响应包含 `source`、`is_mock`；行情响应另有 `cached`、`stale`、`fetched_at`，历史/指标响应还有 `period`、`as_of`。`X-Data-Source` 响应头与响应体来源一致。
@@ -79,6 +80,7 @@ curl "http://127.0.0.1:8000/api/v1/stocks/SH600519/indicators?range=3M&period=1d
 curl http://127.0.0.1:8000/api/v1/stocks/SH600519/prediction
 curl "http://127.0.0.1:8000/api/v1/stocks/SH600519/report?period=1d&range=3M&window_hours=72"
 curl "http://127.0.0.1:8000/api/v1/stocks/SZ300260/report?period=30m&range=1M&window_hours=72&decision_time=2026-12-08%2015:00"
+curl "http://127.0.0.1:8000/api/v1/stocks/SZ300260/alignment?period=30m&range=1M&window_hours=72&decision_time=2026-12-08%2015:00"
 curl "http://127.0.0.1:8000/api/v1/kit/demo?case=oos"
 ```
 
@@ -100,8 +102,11 @@ curl "http://127.0.0.1:8000/api/v1/kit/demo?case=oos"
 - **时间窗口**：`/api/intel` 支持 `before`、`since` 参数；报告使用同一套过滤，未来新闻不会进入当次结论。
 - **KiT 样本外与多案例**：保留 `data/kit/demo.json`（`300260.SZ / 2026-01-26 15:00`，样本内）；新增 `data/kit/demo_oos.json`（`300260.SZ / 30m / 2026-12-08 15:00`，训练截止 `2026-03-09`，`in_sample=false`）。OOS 案例使用新浪 30m 最新 1056 根（2026-06-04 至 2026-12-15）作为数据，按同 checkpoint 官方脚本 GPU 复算；640 根历史、40 根预测、K=16。它是单一历史样本外案例，不是实时预测，也不能证明泛化准确率。页面可切换基线/OOS 案例；OOS 案例提供“查看该案例的对齐报告”链接。
 - **对齐报告**：`GET /api/v1/stocks/SZ300260/report?period=30m&range=1M&decision_time=2026-12-08%2015:00&window_hours=72` 会使用同一 decision_time 的 OOS KiT、当时可见的新闻和技术指标；报告会标记 `KiT 已对齐`、`in_sample=false`，不使用未来实际 K 线/未来新闻。普通报告在无匹配 KiT 时仍标为“KiT 未对齐”，不会伪造。
+- **对齐接口与时间线**：新增 `GET /api/v1/stocks/{symbol}/alignment`；返回 decision_time、回看窗口、新闻/公告全部行及 `included`/`reason`（纳入、早于窗口、晚于决策时刻）、情绪指数与历史按日序列、技术指标摘要、KiT 状态/指标、`as_of`。页面新增“对齐时间线”区：新闻行显示情绪/事件、纳入/剔除原因，并提供“新闻发布当日涨跌”作为新闻—盘面关联背景；该涨跌不进入联合结论。历史报告链接也会把对齐时间线切到同一个 decision_time。
+- **阶段三情景样例**：保存了三份由部署服务生成的报告（[docs/examples/README.md](docs/examples/README.md)）：`SH600519 2026-12-15` 的“利好但盘面偏弱”、`SZ300260 2026-11-17` 的“利空但盘面偏强”、`SZ300260 2026-12-08` 的“新闻中性、KiT偏多”（OOS KiT 对齐）。前两份没有对齐 KiT，使用技术面分支；第三份使用样本外 KiT。
 - **服务自启方案（待授权）**：22949 目前仍由 `nohup` 运行；已提供 `scripts/start_server.sh`（手动启动/重启）和 `scripts/stock-web.service`（用户级 systemd unit）。服务器实测 `systemctl --user is-system-running=running`，但 `Linger=no`；仅启用 unit 不保证重启后启动，需要一次 `loginctl enable-linger s2024212949`。该命令会写个人目录之外的系统状态，尚未执行，待用户确认；为避免与现有 nohup 冲突，本次也没有启动该 unit。
-- **测试**：当前 46 项测试通过；V2 新增指标窗口、情绪/事件/证据、时间过滤、报告结构、KiT 多案例与对齐测试。原 V1 27 项测试保留。
+- **测试**：当前 49 项测试通过；V2 新增指标窗口、情绪/事件/证据、时间过滤、报告结构、KiT 多案例与对齐、对齐接口/纳入剔除以及情景融合测试。原 V1 27 项测试保留。
+- **验收与汇报**：目标版逐项验收、限制说明与 2–3 分钟汇报提纲见 [docs/阶段三_验收与汇报.md](docs/阶段三_验收与汇报.md)。
 
 ### 22949 重启自启（待授权）
 
@@ -229,7 +234,7 @@ CUDA_VISIBLE_DEVICES=0 python eval/infer_for_pred.py \
 
 ## 服务器部署状态（2026-12-15）
 
-- 服务器 Web：`/home/s2024212949`，内部监听 22949；外部入口 `http://bupt.ibyteai.com:22949/`。当前服务器为阶段三 V2；服务器上 46 项测试通过，真实报价、日线/30m `/history`、1d/1M `/indicators`、`/report`、`/api/intel`（带情绪/证据）、基线/OOS KiT 案例、对齐报告和静态资源均返回 200。
+- 服务器 Web：`/home/s2024212949`，内部监听 22949；外部入口 `http://bupt.ibyteai.com:22949/`。当前服务器为阶段三 V2；服务器上 49 项测试通过，真实报价、日线/30m `/history`、1d/1M `/indicators`、`/report`、`/alignment`、`/api/intel`（带情绪/证据）、基线/OOS KiT 案例、对齐报告和静态资源均返回 200。
 - 服务器 KiT GPU 环境：`/home/s2024212949/kit-venv`（Python 3.10.12、torch 2.5.1+cu121；检测到 2 张 RTX 2080 Ti），代码在 `/home/s2024212949/kit`（commit `78c77f9…`）；固定案例用 CUDA/bf16、K=16、steps=32 复算耗时 36.3s，输出到 `kit/results/infer_for_pred_baseline_v0_server_gpu`。OOS 案例用 CUDA/bf16、K=16、steps=32，数据根为 `kit/data_oos`（新浪 30m 1056 根），耗时约 64s，输出到 `kit/results/infer_for_pred_oos`；页面 API 读取 `data/kit/demo_oos.json`。
 - 外部访问：`http://bupt.ibyteai.com:22949/?symbol=SH600519#intel`。2026-12-15 由老师指定端口 22949；V2 已从本机验证真实行情、1M 指标上下文（MA60/MACD 非空）、`/api/intel` 的 30 条真实新闻/公告及情绪证据、`/report` 自动报告、OOS KiT 案例以及 `SZ300260` 在 `2026-12-08 15:00` 的历史对齐报告（`KiT 已对齐`、`in_sample=false`），外部访问验证通过。
 - 当前只有一个 Uvicorn 进程（22949），以 `nohup` 启动，服务器重启后不会自动拉起；已提供 `scripts/start_server.sh` 与 `scripts/stock-web.service`，服务器 `Linger=no`，待确认后才执行 `loginctl enable-linger` 并切换到用户级 systemd。
@@ -251,9 +256,11 @@ app/static/            行情页面、样式和图表
 data/kit/demo.json     KiT 基线小 JSON（固定案例、预计算）
 data/kit/demo_oos.json KiT 样本外小 JSON（300260.SZ / 2026-12-08）
 scripts/build_kit_demo.py  从官方 npz/summary 生成 Web JSON
-tests/                 46 项回归测试；fixtures/ 保存真实新浪响应
+tests/                 49 项回归测试；fixtures/ 保存真实新浪响应
 adapter.py             命令行抓取检查点
 docs/REAL_DATA_SOURCE.md
 docs/V1_PLAN.md
 docs/V2_PLAN.md
+docs/examples/README.md
+docs/阶段三_验收与汇报.md
 ```

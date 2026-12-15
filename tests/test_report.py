@@ -90,6 +90,19 @@ class ReportKitAlignmentTest(unittest.TestCase):
         neutral = _fusion("偏强", 0.5, {"sample_count": 3, "label": "neutral", "score": 0.0}, kit)
         self.assertEqual(neutral["label"], "新闻中性、KiT偏多")
 
+    def test_distinct_technical_fusion_scenarios(self):
+        bullish_weak = _fusion(
+            "偏弱", -0.5, {"sample_count": 3, "label": "bullish", "score": 0.3}
+        )
+        self.assertEqual(bullish_weak["label"], "利好但盘面偏弱")
+        self.assertIn("技术面偏弱", bullish_weak["scenario"])
+        bearish_strong = _fusion(
+            "偏强", 0.5, {"sample_count": 1, "label": "bearish", "score": -0.2}
+        )
+        self.assertEqual(bearish_strong["label"], "利空但盘面偏强")
+        self.assertIn("技术面偏强", bearish_strong["scenario"])
+        self.assertNotEqual(bullish_weak["label"], bearish_strong["label"])
+
 
 class ReportHistoricalAlignmentTest(unittest.TestCase):
     def test_historical_report_uses_only_bars_and_news_before_decision_time(self):

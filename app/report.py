@@ -15,8 +15,8 @@ from app.indicators import compute_indicators
 from app.intel.cleaner import CHINA_TZ
 from app.intel.service import read_intel
 from app.kit import OOS_DEMO_PATH, KitDemoError, load_kit_demo
-from app.market.service import market_service
-from app.market_data import RANGE_BARS
+from app.market.service import MarketUnavailableError, market_service
+from app.market_data import RANGE_BARS, UnknownSymbolError
 
 DISCLAIMER = "本报告为课程项目自动生成，不构成投资建议；行情为公开网页接口，新闻情绪为规则基线，KiT 为单独的历史案例。"
 SENTIMENT_LABELS = {"bullish": "偏多", "bearish": "偏空", "neutral": "中性", "no_sample": "无样本"}
@@ -593,3 +593,155 @@ def build_report(
     }
     report["markdown"] = _markdown(report)
     return report
+
+
+def _series_label(score: float) -> str:
+    if score >= 0.15:
+        return "bullish"
+    if score <= -0.15:
+        return "bearish"
+    return "neutral"
+
+
+def build_alignment(
+    symbol: str,
+    period: str = "1d",
+    range_key: str = "3M",
+    window_hours: int = NEWS_WINDOW_HOURS,
+    decision_time: str | None = None,
+) -> dict:
+    """Build the visible decision_time alignment table for a stock.
+
+    The report remains the conclusion layer. This object exposes all stored
+    news rows so the page can show which ones are inside the decision window
+    and which are excluded (older than the window or later than decision_time).
+    """
+    report = build_report(
+        symbol,
+        period=period,
+        range_key=range_key,
+        window_hours=window_hours,
+        decision_time=decision_time,
+    )
+    all_news = read_intel(symbol, source="all", sort="time", scope="all")
+    decision_at = _parse(report["decision_time"])
+    since_at = _parse(report["alignment"]["news_since"])
+    daily_returns: dict[str, float] = {}
+    try:
+        daily_points = market_service.history(symbol, "6M", "1d").data.points
+    except (UnknownSymbolError, MarketUnavailableError, ValueError):
+        daily_points = ()
+    previous_close = None
+    for point in daily_points:
+        point_date = point.time[:10]
+        if previous_close:
+            daily_returns[point_date] = (point.close - previous_close) / previous_close * 100
+        previous_close = point.close
+    rows = []
+    series_map: dict[str, list[dict]] = {}
+    for item in all_news["items"]:
+        published = _parse(item.get("published_at"))
+        included = False
+        if published is None:
+            reason = "时间无法解析，不作为结论依据"
+        elif decision_at is not None and published > decision_at:
+            reason = "晚于 decision_time（不纳入，防未来）"
+        elif since_at is not None and published < since_at:
+            reason = "早于回看窗口（仅作背景）"
+        elif decision_at is not None and since_at is not None:
+            included = True
+            reason = "纳入回看窗口"
+        else:
+            reason = "时间口径不完整"
+        events = [
+            {
+                "type": event.get("type"),
+                "polarity": event.get("polarity"),
+                "confidence": event.get("confidence"),
+                "evidence": event.get("evidence"),
+                "evidence_source": event.get("evidence_source"),
+            }
+            for event in item.get("sentiment_events", [])
+        ]
+        rows.append(
+            {
+                "id": item.get("id"),
+                "time": item.get("published_at"),
+                "type": "公告" if item.get("source") == "cninfo_ann" else "新闻",
+                "source": item.get("source"),
+                "source_label": item.get("source_label"),
+                "title": item.get("title"),
+                "url": item.get("url"),
+                "sentiment_score": item.get("sentiment_score"),
+                "sentiment_label": item.get("sentiment_label"),
+                "events": events,
+                "included": included,
+                "reason": reason,
+                "daily_return_percent": (
+                    round(daily_returns[published.strftime("%Y-%m-%d")], 4)
+                    if (
+                        published is not None
+                        and decision_at is not None
+                        and published.date() < decision_at.date()
+                        and published.strftime("%Y-%m-%d") in daily_returns
+                    )
+                    else None
+                ),
+            }
+        )
+        if published is not None and decision_at is not None and published <= decision_at:
+            date_key = published.strftime("%Y-%m-%d")
+            series_map.setdefault(date_key, []).append(
+                {
+                    "score": float(item.get("sentiment_score") or 0.0),
+                    "positive_events": sum(
+                        1 for event in item.get("sentiment_events", []) if event.get("polarity") == "positive"
+                    ),
+                    "negative_events": sum(
+                        1 for event in item.get("sentiment_events", []) if event.get("polarity") == "negative"
+                    ),
+                }
+            )
+    rows.sort(key=lambda row: (_parse(row["time"]) or datetime.min.replace(tzinfo=CHINA_TZ)))
+    series = []
+    for date_key in sorted(series_map)[-30:]:
+        points = series_map[date_key]
+        score = sum(point["score"] for point in points) / len(points) if points else 0.0
+        series.append(
+            {
+                "date": date_key,
+                "score": round(score, 6),
+                "label": _series_label(score),
+                "sample_count": len(points),
+                "positive_events": sum(point["positive_events"] for point in points),
+                "negative_events": sum(point["negative_events"] for point in points),
+            }
+        )
+    counts = {
+        "all": len(rows),
+        "included": sum(1 for row in rows if row["included"]),
+        "excluded": sum(1 for row in rows if not row["included"]),
+    }
+    kit = report["kit"]
+    return {
+        "symbol": report["symbol"],
+        "name": report["name"],
+        "period": period,
+        "range": range_key,
+        "mode": report["mode"],
+        "decision_time": report["decision_time"],
+        "window_hours": window_hours,
+        "since": report["alignment"]["news_since"],
+        "as_of": {
+            "market": report["technical"]["as_of"],
+            "news": report["alignment"]["news_before"],
+            "kit": (kit.get("case") or {}).get("decision_time") if kit.get("used_in_conclusion") else None,
+        },
+        "sources": report["sources"],
+        "technical": report["technical"],
+        "sentiment": report["news"]["sentiment"],
+        "kit": kit,
+        "counts": counts,
+        "sentiment_series": series,
+        "rows": rows,
+    }
