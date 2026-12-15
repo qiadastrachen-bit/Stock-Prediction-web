@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#090b10" />
-  <meta name="description" content="课程演示用的暗色模拟行情终端。报价和日 K 来自同一份固定数据。" />
-  <title>纸带 · 模拟行情终端</title>
+  <meta name="description" content="课程演示用的暗色 A 股行情与技术指标终端。真实行情不可用时明确回退为模拟数据。" />
+  <title>纸带 · A 股行情终端</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/static/styles.css?v=20261215" />
 </head>
@@ -15,11 +15,11 @@
       <div class="brand">
         <span class="brand-mark" aria-hidden="true"></span>
         <div>
-          <p class="brand-kicker">MOCK TAPE</p>
+          <p class="brand-kicker">TAPE V1</p>
           <h1>纸带</h1>
         </div>
       </div>
-      <p class="brand-sub">模拟行情终端</p>
+      <p class="brand-sub">A 股行情终端</p>
       <div class="top-status">
         <a class="top-link" href="#kit">KiT 基线</a>
         <a class="top-link" href="#intel">场外信息</a>
@@ -41,7 +41,7 @@
           <button id="search-button" type="submit">查询</button>
         </div>
       </form>
-      <p class="hint">回车查询。演示代码都带市场前缀，避免 000001 这类代码无法区分交易所。</p>
+      <p class="hint">回车查询。输入带市场前缀的代码（如 SH600519）或名称（如 茅台），避免 000001 这类代码无法区分交易所。</p>
       <div id="shortcuts" class="shortcuts" aria-label="演示标的"></div>
       <div id="board" class="board" hidden></div>
     </section>
@@ -86,6 +86,10 @@
           <p id="readout" class="readout">移动到图上查看单日开高低收</p>
         </div>
         <div class="chart-controls">
+          <div class="ranges" role="group" aria-label="周期">
+            <button type="button" data-period="1d" aria-pressed="true">日线</button>
+            <button type="button" data-period="30m" aria-pressed="false">30分</button>
+          </div>
           <div class="ranges" role="group" aria-label="时间范围">
             <button type="button" data-range="1M" aria-pressed="true">1M</button>
             <button type="button" data-range="3M" aria-pressed="false">3M</button>
@@ -95,19 +99,33 @@
             <button type="button" data-view="candle" aria-pressed="true">K 线</button>
             <button type="button" data-view="line" aria-pressed="false">收盘线</button>
           </div>
+          <div class="ranges" role="group" aria-label="技术指标">
+            <button type="button" data-indicator="macd" aria-pressed="true">MACD</button>
+            <button type="button" data-indicator="rsi" aria-pressed="false">RSI</button>
+            <button type="button" data-indicator="boll" aria-pressed="false">BOLL</button>
+          </div>
         </div>
       </div>
       <div class="chart-wrap">
         <canvas id="chart" role="img" aria-label="历史日 K 与成交量"></canvas>
       </div>
-      <p class="chart-note">红涨绿跌。琥珀点是最后一根收盘。淡色带和虚线是预测区间与预测收盘。</p>
-      <p class="legend"><span><i class="swatch ma5"></i>5 日</span><span><i class="swatch ma20"></i>20 日</span><span><i class="swatch forecast"></i>预测</span></p>
+      <div id="indicator-wrap" class="indicator-wrap">
+        <canvas id="indicator-chart" role="img" aria-label="技术指标副图"></canvas>
+      </div>
+      <p class="chart-note">红涨绿跌。琥珀点是最后一根收盘；均线和指标由后端计算。淡色带和虚线只作用于日线预测。</p>
+      <p id="chart-source" class="chart-source"></p>
+      <p class="legend">
+        <span><i class="swatch ma5"></i>MA5</span>
+        <span><i class="swatch ma20"></i>MA20</span>
+        <span id="legend-indicator"></span>
+        <span id="legend-forecast"><i class="swatch forecast"></i>日线预测</span>
+      </p>
     </section>
 
     <section id="prediction" class="prediction" data-state="loading" aria-labelledby="prediction-title">
       <div class="prediction-head">
-        <h2 id="prediction-title">下一交易日 · 模拟预测</h2>
-        <p class="prediction-note">这是基于模拟日 K 的规则估算，不是投资建议，也不是实时预测。</p>
+        <h2 id="prediction-title">下一交易日 · 规则估算</h2>
+        <p class="prediction-note">这是基于当前行情日 K 的规则估算，不是投资建议，也不是 KiT 预测。</p>
       </div>
       <div class="prediction-layout">
         <div>
@@ -208,10 +226,10 @@
   <footer>
     <div class="wrap footer-inner">
       <span class="demo-badge" data-source-badge>模拟行情 / DEMO</span>
-      <p>价格、涨跌、走势和规则预测使用同一条固定日 K；KiT 面板是独立固定案例的预计算结果，不是实时行情或投资建议。</p>
+      <p>价格、涨跌、走势和规则预测使用同一份行情日 K（真实源失败时显示模拟数据）；KiT 面板是独立固定案例的预计算结果，不构成投资建议。</p>
     </div>
   </footer>
-  <noscript><p class="noscript">需要启用 JavaScript 才能查询行情。页面数据仍是模拟行情。</p></noscript>
+  <noscript><p class="noscript">需要启用 JavaScript 才能加载行情与技术指标。</p></noscript>
   <script src="/static/app.js?v=20261215"></script>
 </body>
 </html>

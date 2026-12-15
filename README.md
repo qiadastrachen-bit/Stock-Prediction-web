@@ -6,20 +6,20 @@ colorTo: yellow
 sdk: gradio
 sdk_version: 5.49.1
 app_file: tape.py
-short_description: 输入股票代码，查看模拟报价和预测
+short_description: 查看 A 股真实行情、技术指标与 KiT 基线演示
 ---
 
 # 纸带 · 模拟行情终端
 
-课程演示用的行情查询网页。浏览器输入股票代码，FastAPI 返回固定的模拟报价和日 K，页面展示名称、涨跌和走势。当前没有接入真实行情，也不调用外部模型接口。
+课程演示用的 A 股行情与技术指标终端。FastAPI 后端默认从新浪公开行情接口读取真实 A 股/指数报价、日线与 30 分钟 K 线，并由后端计算 MA、MACD、RSI、BOLL 等指标；页面提供交互式 K 线/成交量看板、周期与指标切换，同时保留阶段二的场外信息和 KiT 固定案例。
 
-同一代码重复查询，价格和 K 线不会变化。数据截止到固定交易日 **2026-12-01**。页面上的“模拟行情 / DEMO”表示这些数字不能当作实时行情。
+> **阶段三 V1（P1）**：V1 的范围是真实行情 + 技术指标 + 交互式 K 线/成交量看板，是阶段三目标版的第一个增量；P2 新闻情绪/事件、P4 融合对齐与自动报告不在 V1 范围。旧阶段二版本可通过 GitHub 提交 `d93d0ed0b48129e11697786da0dde59b88c8e3b1` 回滚。
 
-> **阶段三 Baseline v0（进行中）**：在阶段二模拟行情和场外信息之上，本副本新增了只读的 KiT 固定案例面板。它读取预计算 JSON，不接入真实行情，也不包含阶段三目标版的技术指标、新闻情绪、时间对齐和自动报告。阶段三 Web 已直接部署到服务器 `/home/s2024212949`（端口 22949），外部入口为 `http://bupt.ibyteai.com:22949/`；并取代旧阶段二版本，旧阶段二可从 GitHub 提交 `d93d0ed0b48129e11697786da0dde59b88c8e3b1` 回滚。KiT-L 284M 的服务器 GPU 环境已建立，当前面板读取的是服务器 RTX 2080 Ti 复算生成的预计算 JSON。
+真实行情不可用（或显式设置 `MARKET_PROVIDER=mock`）时，接口和页面会明确回退为“模拟行情 / DEMO”，不会只用真实源标签展示模拟数字。数据源、缓存和回退约束见 [docs/REAL_DATA_SOURCE.md](docs/REAL_DATA_SOURCE.md)。
 
 ## 本地启动
 
-需要 Python 3.12。在仓库根目录执行：
+需要 Python 3.12+。在仓库根目录执行：
 
 ```powershell
 python -m venv .venv
@@ -37,7 +37,9 @@ python3 -m venv .venv
 
 打开 [http://127.0.0.1:8000](http://127.0.0.1:8000)。接口文档在 [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)。
 
-## 演示标的
+默认使用真实源 `sina`；离线演示时可以把 `MARKET_PROVIDER` 设为 `mock`（Windows PowerShell 用 `$env:MARKET_PROVIDER="mock"`，Unix 用 `MARKET_PROVIDER=mock ...`）。真实源请求失败时先尝试行情缓存，仍不可用才回退 mock。
+
+## 快捷标的
 
 | 代码 | 名称 |
 | --- | --- |
@@ -50,34 +52,45 @@ python3 -m venv .venv
 | SH601318 | 中国平安 |
 | SZ000001 | 平安银行 |
 
-代码带市场前缀。`SH000001` 是上证指数，`SZ000001` 是平安银行。未内置的代码返回 404，并列出上表。
+启动时的快捷入口/对照板使用上表 8 个标的。真实源下搜索框可以按代码或名称查询其他 SH/SZ A 股与指数；纯六位代码按常见前缀推断，`000001` 这类同时存在沪市指数和深市股票的代码建议使用带市场前缀的写法。
 
 ## API
 
 | 请求 | 说明 |
 | --- | --- |
-| `GET /api/v1/health` | 服务状态，`source` 为 `mock` |
-| `GET /api/v1/stocks/search?q=` | 按代码或名称搜索，空查询返回全部演示标的 |
+| `GET /api/v1/health` | 服务状态，`source` 为 `sina` 或回退后的 `mock`；`as_of` 为行情日 |
+| `GET /api/v1/stocks/search?q=` | 按代码或名称搜索；空查询返回快捷标的 |
 | `GET /api/v1/stocks/{symbol}/quote` | 报价、涨跌额、涨跌幅、开高低和成交量 |
-| `GET /api/v1/stocks/{symbol}/history?range=1M` | 日 K，`range` 接受 `1M`、`3M`、`6M` |
+| `GET /api/v1/stocks/{symbol}/history?range=1M&period=1d` | K 线；`period` 接受 `1d`/`30m`，`range` 接受 `1M`、`3M`、`6M` |
+| `GET /api/v1/stocks/{symbol}/indicators?range=1M&period=1d` | 后端技术指标；与 K 线按时间一一对应 |
 | `GET /api/v1/stocks/{symbol}/prediction` | 下一交易日的规则预测。`summary` 是完整说明，`target_date` 是预测交易日 |
 | `GET /api/v1/kit/demo` | KiT 固定案例只读预计算结果；只在明确了“固定案例 / 预计算 / 非实时”口径后使用 |
 
-历史点按时间升序，字段为 `time`、`open`、`high`、`low`、`close`、`volume`。报价的最新价等于该标的日 K 最后一根的收盘价。预测使用其中近 3 个月的收盘价，不另生成价格。响应都包含 `source: "mock"` 和 `is_mock: true`。
+历史点按时间升序，字段为 `time`、`open`、`high`、`low`、`close`、`volume`；30 分钟线的 `time` 带时分。报价的最新价等于该标的当前周期最后一根的收盘价。响应包含 `source`、`is_mock`；行情响应另有 `cached`、`stale`、`fetched_at`，历史/指标响应还有 `period`、`as_of`。`X-Data-Source` 响应头与响应体来源一致。
 
 示例：
 
 ```text
 curl http://127.0.0.1:8000/api/v1/stocks/SH600519/quote
-curl "http://127.0.0.1:8000/api/v1/stocks/SH600519/history?range=6M"
+curl "http://127.0.0.1:8000/api/v1/stocks/SH600519/history?range=3M&period=1d"
+curl "http://127.0.0.1:8000/api/v1/stocks/SH600519/history?range=1M&period=30m"
+curl "http://127.0.0.1:8000/api/v1/stocks/SH600519/indicators?range=3M&period=1d"
 curl http://127.0.0.1:8000/api/v1/stocks/SH600519/prediction
 ```
 
+## V1 真实行情与技术指标
+
+- **数据源**：新浪公开 A 股行情接口（`source="sina"`，无需 API Key）。覆盖 SH/SZ A 股和指数，支持实时报价、日线、30 分钟 K 线、代码/名称搜索；日线/分钟线为不复权数据。
+- **后端指标**：`MA5/10/20/60`、`MACD(12,26,9)`、`RSI14`、`BOLL(20,2)`、成交量 `MA5/MA20`。不足窗口的前导值返回 `null`；前端不自行计算指标，统一读取 `GET /api/v1/stocks/{symbol}/indicators`。
+- **交互看板**：日线 / 30 分钟切换；1M/3M/6M 范围；K 线 / 收盘线；MA5、MA20 主图叠加；MACD、RSI 副图；BOLL 主图叠加。默认 3M 以覆盖 MACD/BOLL 的预热窗口。
+- **缓存与回退**：行情写入 `data/market_cache.sqlite`，按来源/标的/周期/范围缓存并限制上游频率；同一缓存键的并发请求共用一个上游请求。上游失败先尝试过期缓存并标 `stale`，无可用的真实数据才回退 `mock`。页面和响应里的 `source`、`is_mock`、`cached`、`stale`、`X-Data-Source` 会明确说明当前口径。
+- **范围边界**：V1 只覆盖 P1（真实行情 + 指标 + 看板）；P2 新闻情绪/事件、P4 融合对齐与自动报告仍未在 V1 实现。实施计划见 [docs/V1_PLAN.md](docs/V1_PLAN.md)。
+
 ## 部署
 
-线上空间：<https://huggingface.co/spaces/Mrianda/stock-quote-demo>。构建完成后页面在 <https://mrianda-stock-quote-demo.hf.space>。
+应用是单体服务：FastAPI 同时提供页面和 JSON，浏览器与接口同源。生产环境默认 `MARKET_PROVIDER=sina`；离线演示可设置 `MARKET_PROVIDER=mock`。
 
-应用是单体服务：FastAPI 同时提供页面和 JSON，浏览器与接口同源。Space 使用 `tape.py` 启动同一套页面。
+课程服务器当前部署见下文。原 Hugging Face 页面 <https://mrianda-stock-quote-demo.hf.space> 是阶段二历史版本，本次 V1 没有更新该 Space；本次只更新 GitHub 仓库和课程服务器。
 
 Render 可用仓库里的 `render.yaml`。构建命令：
 
@@ -93,7 +106,7 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
 
 Docker 镜像监听 `PORT`，未设置时使用 `7860`。
 
-真实行情尚未接入。接入前要满足的许可、额度、延迟和密钥要求写在 [docs/REAL_DATA_SOURCE.md](docs/REAL_DATA_SOURCE.md)。
+真实源的数据口径、许可、延迟、限频、失败行为和代码架构写在 [docs/REAL_DATA_SOURCE.md](docs/REAL_DATA_SOURCE.md)。
 
 ## 场外信息（阶段二）
 
@@ -170,24 +183,27 @@ python scripts/build_kit_demo.py `
 
 ## 服务器部署状态（2026-12-15）
 
-- 服务器 Web：`/home/s2024212949`，内部监听 22949；外部入口 `http://bupt.ibyteai.com:22949/`。阶段三 Baseline v0 已覆盖旧阶段二代码；服务器上 11 项测试通过，`/`、`/api/v1/kit/demo`、静态资源、阶段二原有报价/场外信息接口均返回 200。
+- 服务器 Web：`/home/s2024212949`，内部监听 22949；外部入口 `http://bupt.ibyteai.com:22949/`。阶段三 V1 已覆盖旧阶段二代码；服务器上 27 项测试通过，真实报价、日线/30m `/history`、`/indicators`、`/api/v1/kit/demo`、静态资源和场外信息接口均返回 200。
 - 服务器 KiT GPU 环境：`/home/s2024212949/kit-venv`（Python 3.10.12、torch 2.5.1+cu121；检测到 2 张 RTX 2080 Ti），代码在 `/home/s2024212949/kit`（commit `78c77f9…`）；固定案例用 CUDA/bf16、K=16、steps=32 复算耗时 36.3s，输出到 `kit/results/infer_for_pred_baseline_v0_server_gpu`。面板 API 当前返回该 GPU 复算结果。
-- 外部访问：`http://bupt.ibyteai.com:22949/?symbol=SH600519#intel`。2026-12-15 由老师指定端口 22949；已从本机（非服务器）验证 `/`、`/api/v1/health`、`/api/v1/kit/demo`、静态 JS、模拟报价和场外信息接口均返回 200，外部访问验证通过。
+- 外部访问：`http://bupt.ibyteai.com:22949/?symbol=SH600519#intel`。2026-12-15 由老师指定端口 22949；V1 已从本机（非服务器）验证真实行情 `/api/v1/stocks/SH600519/quote`、日线/30m `/history`、`/indicators`、场外信息和 KiT 接口，外部访问验证通过。
 - 当前只有一个 Uvicorn 进程（22949），以 `nohup` 启动，服务器重启后不会自动拉起。
 - 只保留最新版：Web 代码（根目录）、Web `.venv`、KiT GPU 环境（`kit/`、`kit-venv/`）、数据和运行日志。旧的重复 `stage3` 目录、阶段二旧代码、`server.log` 备份、pip/Matplotlib/NVIDIA 缓存及空的 tunnel 下载目录已清理。
-- GitHub 与历史地址：`https://github.com/qiadastrachen-bit/Stock-Prediction-web`；本仓库 `main` 保存阶段三 Baseline v0 的 Web 代码、测试与 `data/kit/demo.json`，不包含 KiT 模型/权重或服务器专用运行文件。旧阶段二可从提交 `d93d0ed0b48129e11697786da0dde59b88c8e3b1` 回滚。原 Hugging Face 网页 `https://mrianda-stock-quote-demo.hf.space`，本次未修改该 Space。
+- GitHub 与历史地址：`https://github.com/qiadastrachen-bit/Stock-Prediction-web`；本仓库 `main` 保存阶段三 V1 的 Web 代码、测试、真实行情响应 fixture 与 `data/kit/demo.json`，不包含 KiT 模型/权重、行情缓存或服务器专用运行文件。旧阶段二可从提交 `d93d0ed0b48129e11697786da0dde59b88c8e3b1` 回滚。原 Hugging Face 网页 `https://mrianda-stock-quote-demo.hf.space`，本次未修改该 Space。
 
 ## 目录
 
 ```text
 app/main.py            页面、API 和应用入口
-app/market_data.py     模拟行情适配器和固定演示数据
+app/market_data.py     领域对象、模拟适配器与 30m 模拟回退
+app/market/            新浪真实行情、SQLite 缓存与回退服务
+app/indicators.py      MA/MACD/RSI/BOLL/成交量均线
 app/intel/             场外信息抓取、清洗、SQLite
 app/kit/               KiT 预计算 JSON 的只读加载
 app/static/            行情页面、样式和图表
 data/kit/demo.json     KiT 基线小 JSON（固定案例、预计算）
 scripts/build_kit_demo.py  从官方 npz/summary 生成 Web JSON
-tests/test_kit.py      KiT 接口与未来真实结果字段的回归测试
+tests/                 27 项回归测试；fixtures/ 保存真实新浪响应
 adapter.py             命令行抓取检查点
 docs/REAL_DATA_SOURCE.md
+docs/V1_PLAN.md
 ```

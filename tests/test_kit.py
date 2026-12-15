@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import os
+
+os.environ["MARKET_PROVIDER"] = "mock"
+
 import json
 import math
 from pathlib import Path

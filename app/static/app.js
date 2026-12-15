@@ -8,10 +8,13 @@ const CONFIDENCE_LABEL = { low: "低", medium: "中", high: "高" };
 
 const state = {
   symbol: DEFAULT_SYMBOL,
-  range: "1M",
+  range: "3M",
+  period: "1d",
+  indicator: "macd",
   view: "candle",
   quote: null,
   history: null,
+  indicators: null,
   prediction: null,
   composing: false,
   intelQuery: "",
@@ -31,6 +34,7 @@ let predictionToken = 0;
 let chartPlot = null;
 let activeIndex = null;
 let lastDrawKey = "";
+let dataVersion = 0;
 let suggestTimer = 0;
 let suggestController = null;
 let suggestIndex = -1;
@@ -61,8 +65,15 @@ const statVolume = document.querySelector("#stat-volume");
 const statTime = document.querySelector("#stat-time");
 const readout = document.querySelector("#readout");
 const canvas = document.querySelector("#chart");
+const indicatorCanvas = document.querySelector("#indicator-chart");
+const indicatorWrap = document.querySelector("#indicator-wrap");
+const chartSource = document.querySelector("#chart-source");
+const legendIndicator = document.querySelector("#legend-indicator");
+const legendForecast = document.querySelector("#legend-forecast");
+const periodButtons = [...document.querySelectorAll("[data-period]")];
 const rangeButtons = [...document.querySelectorAll("[data-range]")];
 const viewButtons = [...document.querySelectorAll("[data-view]")];
+const indicatorButtons = [...document.querySelectorAll("[data-indicator]")];
 const predictionSection = document.querySelector("#prediction");
 const predictionDirection = document.querySelector("#prediction-direction");
 const predictionChange = document.querySelector("#prediction-change");
@@ -105,6 +116,12 @@ function refreshBusy() {
   viewButtons.forEach((button) => {
     button.disabled = waiting;
   });
+  periodButtons.forEach((button) => {
+    button.disabled = waiting;
+  });
+  indicatorButtons.forEach((button) => {
+    button.disabled = waiting;
+  });
 }
 
 function fmt(value) {
@@ -144,6 +161,15 @@ function direction(value) {
 function fmtClock(iso) {
   const matched = String(iso).match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
   return matched ? `${matched[1]} ${matched[2]}` : String(iso);
+}
+
+const SOURCE_LABELS = { sina: "新浪" };
+
+function sourceLabel(payload) {
+  if (!payload || payload.is_mock !== false) return "模拟行情 / DEMO";
+  const name = SOURCE_LABELS[payload.source] || payload.source || "真实行情";
+  const cache = payload.cached ? (payload.stale ? " · 过期缓存" : " · 缓存") : "";
+  return `真实行情 · ${name}${cache}`;
 }
 
 function near(left, right) {
@@ -201,7 +227,7 @@ async function api(path, options = {}) {
 function applySource(payload) {
   const mock = !payload || payload.is_mock !== false;
   document.querySelectorAll("[data-source-badge]").forEach((node) => {
-    node.textContent = mock ? "模拟行情 / DEMO" : `数据来源 ${payload.source || ""}`.trim();
+    node.textContent = sourceLabel(payload);
     node.classList.toggle("is-live", !mock);
   });
 }
@@ -250,7 +276,7 @@ function renderPending(symbol) {
   setText(quoteName, symbol);
   setText(quoteSymbol, "");
   setText(quoteKind, "");
-  setText(quoteSession, "正在读取模拟行情");
+  setText(quoteSession, "正在读取行情");
   setText(quotePrice, "…");
   quotePrice.className = "price flat";
   setText(quoteChange, "…");
@@ -263,14 +289,14 @@ function renderEmpty(symbol) {
   setText(quoteName, symbol || "无行情");
   setText(quoteSymbol, "");
   setText(quoteKind, "");
-  setText(quoteSession, "没有可展示的模拟报价");
+  setText(quoteSession, "没有可展示的报价");
   setText(quotePrice, "—");
   quotePrice.className = "price flat";
   setText(quoteChange, "—");
   quoteChange.className = "change flat";
   [statOpen, statPrev, statHigh, statLow, statVolume, statTime].forEach((node) => setText(node, "—"));
   setText(readout, "暂无走势");
-  document.title = "纸带 · 模拟行情终端";
+  document.title = "纸带 · A 股行情终端";
 }
 
 function renderQuote(quote) {
@@ -279,7 +305,7 @@ function renderQuote(quote) {
   setText(quoteName, quote.name);
   setText(quoteSymbol, quote.symbol);
   setText(quoteKind, quote.kind === "index" ? "指数" : "股票");
-  setText(quoteSession, `模拟收盘日 ${fmtClock(quote.updated_at)}`);
+  setText(quoteSession, `${quote.is_mock === false ? "行情时间" : "模拟收盘日"} ${fmtClock(quote.updated_at)}`);
   setText(quotePrice, fmt(quote.price));
   quotePrice.className = `price ${dir}`;
   setText(quoteChange, `${fmtSigned(quote.change)}    ${fmtSigned(quote.change_percent)}%`);
@@ -307,6 +333,10 @@ function consistent(quote, history) {
   const last = points[points.length - 1];
   const prev = points[points.length - 2];
   if (!quote || !last || !prev) return false;
+  if (history.period === "30m") {
+    return near(last.close, quote.price)
+      && last.time.slice(0, 10) === quote.session_date;
+  }
   return near(last.close, quote.price)
     && near(last.open, quote.open)
     && near(last.high, quote.high)
@@ -333,14 +363,46 @@ function renderReadout(point, prev) {
   );
 }
 
+function numeric(value) {
+  return value == null ? null : Number(value);
+}
+
+function indicatorRows(points = (state.history && state.history.points) || []) {
+  const series = state.indicators && Array.isArray(state.indicators.series) ? state.indicators.series : [];
+  const byTime = new Map(series.map((row) => [row.time, row]));
+  return points.map((point) => byTime.get(point.time) || {});
+}
+
+function indicatorValues(rows, key) {
+  return rows.map((row) => numeric(row[key]));
+}
+
+function periodLabel() {
+  return state.period === "1d" ? "日线" : "30 分钟";
+}
+
+function renderChartSource() {
+  if (!chartSource) return;
+  if (!state.history) {
+    chartSource.textContent = "";
+    return;
+  }
+  const time = state.history.as_of || "";
+  const fetched = state.history.fetched_at ? ` · 拉取 ${fmtClock(state.history.fetched_at)}` : "";
+  chartSource.textContent = `${sourceLabel(state.history)} · ${periodLabel()} · 最新 K 线 ${time}${fetched}`;
+}
+
 function drawChart() {
   const wrap = canvas.parentElement;
   const width = wrap.clientWidth;
   const height = wrap.clientHeight;
   const points = state.history && state.history.points ? state.history.points : [];
-  const forecast = state.prediction && state.prediction.symbol === state.symbol ? state.prediction : null;
+  const forecast = state.period === "1d" && state.prediction && state.prediction.symbol === state.symbol
+    ? state.prediction
+    : null;
   const drawKey = [
     width, height, state.symbol, state.range, state.view, activeIndex, points.length,
+    state.period, state.indicator, dataVersion,
     forecast ? forecast.predicted_close : "",
     forecast ? forecast.low : "",
     forecast ? forecast.high : "",
@@ -372,8 +434,12 @@ function drawChart() {
   const volH = Math.max(52, Math.round(height * 0.22));
   const priceH = height - pad.t - pad.b - gap - volH;
   const volTop = pad.t + priceH + gap;
-  const ma5 = movingAverage(points, 5);
-  const ma20 = movingAverage(points, 20);
+  const rows = indicatorRows(points);
+  const ma5 = indicatorValues(rows, "ma5");
+  const ma20 = indicatorValues(rows, "ma20");
+  const bollUpper = state.indicator === "boll" ? indicatorValues(rows, "boll_upper") : [];
+  const bollMid = state.indicator === "boll" ? indicatorValues(rows, "boll_mid") : [];
+  const bollLower = state.indicator === "boll" ? indicatorValues(rows, "boll_lower") : [];
   let min = Infinity;
   let max = -Infinity;
   let maxVol = 1;
@@ -390,6 +456,11 @@ function drawChart() {
     }
     maxVol = Math.max(maxVol, point.volume);
   });
+  [...bollUpper, ...bollMid, ...bollLower].forEach((value) => {
+    if (value == null) return;
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  });
   if (forecast) {
     min = Math.min(min, forecast.low);
     max = Math.max(max, forecast.high);
@@ -403,14 +474,16 @@ function drawChart() {
   const yPrice = (value) => pad.t + ((max - value) / (max - min)) * priceH;
   const yVol = (value) => volTop + volH - (value / maxVol) * (volH - 4);
 
-  ctx.save();
-  ctx.globalAlpha = 0.14;
-  ctx.fillStyle = COLOR.up;
-  ctx.font = "700 42px Segoe UI, Microsoft YaHei, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("DEMO", pad.l + plotW / 2, pad.t + priceH / 2);
-  ctx.restore();
+  if (!state.history || state.history.is_mock !== false) {
+    ctx.save();
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = COLOR.up;
+    ctx.font = "700 42px Segoe UI, Microsoft YaHei, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("DEMO", pad.l + plotW / 2, pad.t + priceH / 2);
+    ctx.restore();
+  }
 
   ctx.strokeStyle = "rgba(255,255,255,0.06)";
   ctx.fillStyle = COLOR.flat;
@@ -491,6 +564,11 @@ function drawChart() {
 
   strokeSeries(ctx, ma5, "#e2b15a", yPrice, pad, slot);
   strokeSeries(ctx, ma20, "#c8cdd8", yPrice, pad, slot);
+  if (state.indicator === "boll") {
+    strokeSeries(ctx, bollMid, "#b794f6", yPrice, pad, slot);
+    strokeSeries(ctx, bollUpper, "#7aa2ff", yPrice, pad, slot);
+    strokeSeries(ctx, bollLower, "#7aa2ff", yPrice, pad, slot);
+  }
 
   const lastIndex = points.length - 1;
   const lastX = pad.l + slot * lastIndex + slot / 2;
@@ -532,19 +610,13 @@ function drawChart() {
   chartPlot = { pad, slot, points };
   const shown = hoverIndex == null ? points.length - 1 : hoverIndex;
   renderReadout(points[shown], shown > 0 ? points[shown - 1] : null);
-  const viewLabel = state.view === "line" ? "收盘线" : "日K";
-  canvas.setAttribute("aria-label", `${state.quote ? state.quote.name : state.symbol} ${state.range} ${viewLabel}与成交量，模拟数据`);
-}
-
-function movingAverage(points, period) {
-  const values = new Array(points.length).fill(null);
-  let sum = 0;
-  for (let index = 0; index < points.length; index += 1) {
-    sum += Number(points[index].close);
-    if (index >= period) sum -= Number(points[index - period].close);
-    if (index >= period - 1) values[index] = sum / period;
-  }
-  return values;
+  const viewLabel = state.view === "line" ? "收盘线" : "K";
+  const sourceText = state.history && state.history.is_mock === false ? "真实行情" : "模拟数据";
+  canvas.setAttribute(
+    "aria-label",
+    `${state.quote ? state.quote.name : state.symbol} ${state.period === "1d" ? "日线" : "30分钟"} ${state.range} ${viewLabel}与成交量，${sourceText}`,
+  );
+  renderChartSource();
 }
 
 function strokeSeries(ctx, values, color, yPrice, pad, slot) {
@@ -564,6 +636,105 @@ function strokeSeries(ctx, values, color, yPrice, pad, slot) {
     }
   });
   if (started) ctx.stroke();
+}
+
+function drawIndicatorChart() {
+  if (!indicatorCanvas || !indicatorWrap) return;
+  const width = indicatorWrap.clientWidth;
+  const height = indicatorWrap.clientHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  indicatorCanvas.width = Math.max(1, Math.floor(width * dpr));
+  indicatorCanvas.height = Math.max(1, Math.floor(height * dpr));
+  const ctx = indicatorCanvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = "#0e1218";
+  ctx.fillRect(0, 0, width, height);
+  if (indicatorWrap.hidden || width < 40 || height < 40) return;
+  const points = (state.history && state.history.points) || [];
+  const rows = indicatorRows(points);
+  const pad = { l: 10, r: 74, t: 18, b: 18 };
+  const plotW = width - pad.l - pad.r;
+  const plotH = height - pad.t - pad.b;
+  const slot = plotW / Math.max(1, points.length);
+  ctx.fillStyle = "rgba(154,163,181,0.9)";
+  ctx.font = "11px Consolas, Microsoft YaHei, monospace";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(state.indicator === "macd" ? "MACD(12,26,9)" : "RSI14", pad.l, 9);
+
+  if (state.indicator === "rsi") {
+    const values = indicatorValues(rows, "rsi14");
+    const finite = values.filter((value) => value != null && Number.isFinite(value));
+    if (!finite.length) return;
+    const y = (value) => pad.t + ((100 - value) / 100) * plotH;
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,0.14)";
+    ctx.setLineDash([3, 4]);
+    [30, 70].forEach((level) => {
+      ctx.beginPath();
+      ctx.moveTo(pad.l, y(level));
+      ctx.lineTo(width - pad.r, y(level));
+      ctx.stroke();
+    });
+    ctx.restore();
+    strokeSeries(ctx, values, "#e2b15a", y, pad, slot);
+    return;
+  }
+
+  if (state.indicator === "macd") {
+    const dif = indicatorValues(rows, "macd_dif");
+    const dea = indicatorValues(rows, "macd_dea");
+    const hist = indicatorValues(rows, "macd_hist");
+    const finite = [...dif, ...dea, ...hist].filter((value) => value != null && Number.isFinite(value));
+    if (!finite.length) return;
+    let low = Math.min(0, ...finite);
+    let high = Math.max(0, ...finite);
+    const span = high - low || 1;
+    low -= span * 0.12;
+    high += span * 0.12;
+    const y = (value) => pad.t + ((high - value) / (high - low)) * plotH;
+    const zeroY = y(0);
+    ctx.strokeStyle = "rgba(255,255,255,0.14)";
+    ctx.beginPath();
+    ctx.moveTo(pad.l, zeroY);
+    ctx.lineTo(width - pad.r, zeroY);
+    ctx.stroke();
+    const barW = Math.max(1.2, Math.min(7, slot * 0.55));
+    hist.forEach((value, index) => {
+      if (value == null || !Number.isFinite(value)) return;
+      const x = pad.l + slot * index + slot / 2;
+      ctx.fillStyle = value >= 0 ? COLOR.up : COLOR.down;
+      ctx.globalAlpha = 0.6;
+      if (value >= 0) ctx.fillRect(x - barW / 2, y(value), barW, Math.max(1, zeroY - y(value)));
+      else ctx.fillRect(x - barW / 2, zeroY, barW, Math.max(1, y(value) - zeroY));
+      ctx.globalAlpha = 1;
+    });
+    strokeSeries(ctx, dif, "#e2b15a", y, pad, slot);
+    strokeSeries(ctx, dea, "#7aa2ff", y, pad, slot);
+  }
+}
+
+function syncPeriodButtons() {
+  periodButtons.forEach((button) => {
+    button.setAttribute("aria-pressed", button.dataset.period === state.period ? "true" : "false");
+  });
+  syncViewButtons();
+}
+
+function syncIndicatorButtons() {
+  indicatorButtons.forEach((button) => {
+    button.setAttribute("aria-pressed", button.dataset.indicator === state.indicator ? "true" : "false");
+  });
+  if (legendIndicator) {
+    legendIndicator.textContent = state.indicator === "macd"
+      ? "MACD(12,26,9)"
+      : state.indicator === "rsi"
+        ? "RSI14"
+        : "BOLL(20,2)";
+  }
+  if (legendForecast) legendForecast.hidden = state.period !== "1d";
+  if (indicatorWrap) indicatorWrap.hidden = state.indicator === "boll";
 }
 
 function hoverFromEvent(event) {
@@ -588,7 +759,10 @@ function syncViewButtons() {
     button.setAttribute("aria-pressed", button.dataset.view === state.view ? "true" : "false");
   });
   const title = document.querySelector("#chart-title");
-  if (title) title.textContent = state.view === "line" ? "收盘线" : "日 K";
+  if (title) {
+    const base = state.period === "1d" ? "日 K" : "30 分 K";
+    title.textContent = state.view === "line" ? `${base} · 收盘线` : base;
+  }
 }
 
 function readView() {
@@ -639,7 +813,7 @@ function renderPredictionPending() {
   renderJump(null);
 }
 
-function renderPredictionEmpty(message = "没有可展示的模拟预测") {
+function renderPredictionEmpty(message = "没有可展示的预测") {
   predictionSection.dataset.state = "empty";
   predictionDirection.textContent = "—";
   predictionDirection.className = "prediction-direction flat";
@@ -719,6 +893,8 @@ function syncUrl() {
   const url = new URL(location.href);
   url.searchParams.set("symbol", state.symbol);
   url.searchParams.set("range", state.range);
+  url.searchParams.set("period", state.period);
+  url.searchParams.set("indicator", state.indicator);
   history.replaceState(null, "", url);
 }
 
@@ -824,10 +1000,20 @@ async function resolveInput(raw) {
   if (data.results.length === 1) return data.results[0].symbol;
   if (data.results.length > 1) {
     renderSuggestions(data.results);
-    showBanner("匹配到多个演示标的，请从列表中选择。", { warn: true, symbols: data.results });
+    showBanner("匹配到多个标的，请从列表中选择。", { warn: true, symbols: data.results });
     return null;
   }
   return upper;
+}
+
+async function fetchSeries(symbol, period, range) {
+  const encoded = encodeURIComponent(symbol);
+  const params = new URLSearchParams({ period, range });
+  const [history, indicators] = await Promise.all([
+    api(`/api/v1/stocks/${encoded}/history?${params}`),
+    api(`/api/v1/stocks/${encoded}/indicators?${params}`),
+  ]);
+  return { history, indicators };
 }
 
 async function loadHistory(range) {
@@ -839,11 +1025,14 @@ async function loadHistory(range) {
   refreshBusy();
   statusNode.textContent = `正在读取 ${state.symbol} ${range} …`;
   try {
-    const history = await api(`/api/v1/stocks/${encodeURIComponent(state.symbol)}/history?range=${encodeURIComponent(range)}`);
+    const { history, indicators } = await fetchSeries(state.symbol, state.period, range);
     if (current !== historyToken) return;
     state.history = history;
+    state.indicators = indicators;
+    dataVersion += 1;
     activeIndex = null;
     drawChart();
+    drawIndicatorChart();
     syncUrl();
     statusNode.textContent = "";
     if (state.quote && !consistent(state.quote, history)) {
@@ -884,9 +1073,9 @@ async function loadSymbol(symbol) {
   markActiveChip(code);
   try {
     const encoded = encodeURIComponent(code);
-    const [quote, history, predictionOutcome] = await Promise.all([
+    const [quote, series, predictionOutcome] = await Promise.all([
       api(`/api/v1/stocks/${encoded}/quote`),
-      api(`/api/v1/stocks/${encoded}/history?range=${encodeURIComponent(state.range)}`),
+      fetchSeries(code, state.period, state.range),
       api(`/api/v1/stocks/${encoded}/prediction`).then(
         (data) => ({ ok: true, data }),
         (error) => ({ ok: false, error }),
@@ -894,14 +1083,17 @@ async function loadSymbol(symbol) {
     ]);
     if (current !== symbolToken) return;
     state.quote = quote;
-    state.history = history;
+    state.history = series.history;
+    state.indicators = series.indicators;
     state.symbol = quote.symbol;
+    dataVersion += 1;
     input.value = quote.symbol;
     renderQuote(quote);
     drawChart();
+    drawIndicatorChart();
     syncUrl();
     statusNode.textContent = "";
-    if (!consistent(quote, history)) {
+    if (!consistent(quote, series.history)) {
       showBanner("报价和 K 线不是同一份数据，请重试。", { retry: true });
     }
     if (predictionOutcome.ok) {
@@ -925,10 +1117,12 @@ async function loadSymbol(symbol) {
     if (current !== symbolToken) return;
     state.quote = null;
     state.history = null;
+    state.indicators = null;
     state.prediction = null;
     renderEmpty(code);
     renderPredictionEmpty();
     drawChart();
+    drawIndicatorChart();
     statusNode.textContent = "";
     const symbols = error.detail && Array.isArray(error.detail.supported) ? error.detail.supported : [];
     showBanner(error.message, {
@@ -960,7 +1154,7 @@ async function checkHealth() {
 async function loadBoard() {
   try {
     const data = await api("/api/v1/stocks/search?q=");
-    const listings = data.results || [];
+    const listings = (data.results || []).slice(0, 4);
     const rows = await Promise.all(listings.map(async (item) => {
       const encoded = encodeURIComponent(item.symbol);
       const [quote, prediction] = await Promise.all([
@@ -1022,7 +1216,6 @@ async function loadShortcuts() {
   try {
     const data = await api("/api/v1/stocks/search?q=");
     renderChips(data.results || []);
-    applySource(data);
   } catch {
     shortcuts.replaceChildren();
   }
@@ -1486,6 +1679,31 @@ rangeButtons.forEach((button) => {
   });
 });
 
+periodButtons.forEach((button) => {
+  button.addEventListener("click", async () => {
+    if (button.dataset.period === state.period || !state.quote) return;
+    state.period = button.dataset.period;
+    activeIndex = null;
+    syncPeriodButtons();
+    syncIndicatorButtons();
+    drawChart();
+    drawIndicatorChart();
+    await loadHistory(state.range);
+    syncUrl();
+  });
+});
+
+indicatorButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    if (button.dataset.indicator === state.indicator) return;
+    state.indicator = button.dataset.indicator;
+    syncIndicatorButtons();
+    drawChart();
+    drawIndicatorChart();
+    syncUrl();
+  });
+});
+
 viewButtons.forEach((button) => {
   button.addEventListener("click", () => {
     if (button.dataset.view === state.view) return;
@@ -1507,23 +1725,30 @@ canvas.addEventListener("pointerleave", (event) => {
   drawChart();
 });
 
-if ("ResizeObserver" in window) {
+  if ("ResizeObserver" in window) {
   const observer = new ResizeObserver(() => drawChart());
   observer.observe(canvas.parentElement);
+  const indicatorObserver = new ResizeObserver(() => drawIndicatorChart());
+  indicatorObserver.observe(indicatorWrap);
   const kitObserver = new ResizeObserver(() => drawKitChart());
   kitObserver.observe(kitCanvas.parentElement);
 } else {
   window.addEventListener("resize", () => {
     drawChart();
+    drawIndicatorChart();
     drawKitChart();
   });
 }
 
 const params = new URLSearchParams(location.search);
-state.range = ["1M", "3M", "6M"].includes(params.get("range")) ? params.get("range") : "1M";
+state.range = ["1M", "3M", "6M"].includes(params.get("range")) ? params.get("range") : "3M";
+state.period = ["1d", "30m"].includes(params.get("period")) ? params.get("period") : "1d";
+state.indicator = ["macd", "rsi", "boll"].includes(params.get("indicator")) ? params.get("indicator") : "macd";
 state.view = readView();
 syncRangeButtons();
 syncViewButtons();
+syncPeriodButtons();
+syncIndicatorButtons();
 checkHealth();
 loadShortcuts();
 loadBoard();

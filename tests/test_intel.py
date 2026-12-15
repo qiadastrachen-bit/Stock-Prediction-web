@@ -1,5 +1,9 @@
 """以真实快照和人工构造的边界案例复核场外信息。"""
 
+import os
+
+os.environ["MARKET_PROVIDER"] = "mock"
+
 from contextlib import closing
 from datetime import datetime, timedelta
 import json

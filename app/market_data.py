@@ -17,7 +17,13 @@ TZ = timezone(timedelta(hours=8))
 AS_OF = date(2026, 12, 1)
 SESSION_CLOSE = (15, 0)
 RANGES = {"1M": 22, "3M": 66, "6M": 132}
+RANGE_BARS = {
+    "1d": RANGES,
+    "30m": {"1M": 176, "3M": 528, "6M": 1056},
+}
+PERIODS = ("1d", "30m")
 FULL_RANGE = "6M"
+HALF_HOUR_TIMES = ("10:00", "10:30", "11:00", "11:30", "13:30", "14:00", "14:30", "15:00")
 
 
 @dataclass(frozen=True)
@@ -77,6 +83,7 @@ class HistorySeries:
     currency: str
     range_key: str
     points: tuple[Candle, ...]
+    period: str = "1d"
 
 
 class UnknownSymbolError(LookupError):
@@ -92,8 +99,8 @@ class MarketDataAdapter(Protocol):
     def quote(self, symbol: str) -> Quote:
         """返回最新报价。未知代码抛出 UnknownSymbolError。"""
 
-    def history(self, symbol: str, range_key: str) -> HistorySeries:
-        """返回按时间升序的日 K。未知代码抛出 UnknownSymbolError。"""
+    def history(self, symbol: str, range_key: str, period: str = "1d") -> HistorySeries:
+        """返回按时间升序的日 K 或 30m K 线。未知代码抛出 UnknownSymbolError。"""
 
 
 INSTRUMENTS: tuple[Instrument, ...] = (
@@ -114,8 +121,37 @@ def _listing(item: Instrument) -> Listing:
     return Listing(item.symbol, item.name, item.market, item.kind)
 
 
-def _normalize(symbol: str) -> str:
-    return symbol.strip().upper()
+def normalize_symbol(symbol: str) -> str:
+    """把 SH600519 / 600519.SH / 600519 统一成 SH600519 口径。
+
+    六位纯数字代码按 A 股常见前缀推断：6/9 开头为 SH，0/2/3 开头为 SZ。
+    000001 这类同时存在 SH 指数和 SZ 股票的代码，建议使用带市场前缀的写法；
+    纯数字时按 A 股股票推断为 SZ000001。
+    """
+    raw = (symbol or "").strip().upper()
+    if not raw:
+        raise UnknownSymbolError("")
+    if "." in raw:
+        code, _, market = raw.rpartition(".")
+        if len(code) == 6 and code.isdigit() and market in {"SH", "SZ"}:
+            return market + code
+        raise UnknownSymbolError(raw)
+    if len(raw) == 8 and raw[:2] in {"SH", "SZ"} and raw[2:].isdigit():
+        return raw
+    if len(raw) == 6 and raw.isdigit():
+        if raw.startswith(("6", "9")):
+            return "SH" + raw
+        if raw.startswith(("0", "2", "3")):
+            return "SZ" + raw
+    raise UnknownSymbolError(raw)
+
+
+def infer_kind(symbol: str) -> str:
+    """按 A 股代码规则区分指数和股票，主要用于真实数据源。"""
+    key = normalize_symbol(symbol)
+    if key.startswith("SH000") or key.startswith("SZ399"):
+        return "index"
+    return "stock"
 
 
 def _rng(symbol: str):
@@ -195,6 +231,57 @@ def _full_series(item: Instrument) -> tuple[Candle, ...]:
     return tuple(candles)
 
 
+def _half_hour_series(item: Instrument) -> tuple[Candle, ...]:
+    """把模拟日 K 按固定规则拆成 8 根 30m K 线，供无网络或真实源失败时回退。"""
+    rnd = _rng(item.symbol + "|30m")
+    rows: list[Candle] = []
+    for daily in _full_series(item):
+        span = max(daily.high - daily.low, 0.01)
+        weights = [0.75 + rnd() * 0.5 for _ in HALF_HOUR_TIMES]
+        total_weight = sum(weights) or 1.0
+        volumes: list[int] = []
+        remaining = max(len(HALF_HOUR_TIMES), int(daily.volume))
+        for index, weight in enumerate(weights):
+            if index == len(weights) - 1:
+                volume = max(1, remaining)
+            else:
+                volume = max(1, int(round(remaining * weight / total_weight)))
+                guards = len(weights) - index - 1
+                volume = min(volume, max(1, remaining - guards))
+                remaining -= volume
+            volumes.append(volume)
+        previous = daily.open
+        for index, label in enumerate(HALF_HOUR_TIMES):
+            if index == len(HALF_HOUR_TIMES) - 1:
+                close = daily.close
+            else:
+                fraction = (index + 1) / len(HALF_HOUR_TIMES)
+                target = daily.open + (daily.close - daily.open) * fraction
+                target += (rnd() - 0.5) * span * 0.35
+                close = _money(min(max(target, daily.low), daily.high))
+            open_ = _money(previous)
+            high = max(open_, close) + rnd() * span * 0.1
+            low = min(open_, close) - rnd() * span * 0.1
+            high = min(daily.high, max(high, open_, close))
+            low = max(daily.low, min(low, open_, close))
+            if index == 1:
+                high = daily.high
+            if index == len(HALF_HOUR_TIMES) - 2:
+                low = daily.low
+            rows.append(
+                Candle(
+                    time=f"{daily.time} {label}",
+                    open=open_,
+                    high=_money(high),
+                    low=_money(low),
+                    close=close,
+                    volume=max(1, volumes[index]),
+                )
+            )
+            previous = close
+    return tuple(rows)
+
+
 class MockMarketAdapter:
     """内置演示标的。序列只依赖代码和固定截止日期。"""
 
@@ -243,12 +330,12 @@ class MockMarketAdapter:
             session_date=last.time,
         )
 
-    def history(self, symbol: str, range_key: str) -> HistorySeries:
-        if range_key not in RANGES:
+    def history(self, symbol: str, range_key: str, period: str = "1d") -> HistorySeries:
+        if period not in RANGE_BARS or range_key not in RANGE_BARS[period]:
             raise ValueError(range_key)
         item = self._resolve(symbol)
-        series = _full_series(item)
-        points = series[-RANGES[range_key] :]
+        series = _full_series(item) if period == "1d" else _half_hour_series(item)
+        points = series[-RANGE_BARS[period][range_key] :]
         return HistorySeries(
             symbol=item.symbol,
             name=item.name,
@@ -257,12 +344,11 @@ class MockMarketAdapter:
             currency="CNY",
             range_key=range_key,
             points=points,
+            period=period,
         )
 
     def _resolve(self, symbol: str) -> Instrument:
-        key = _normalize(symbol)
-        if not key or len(key) > 16 or not key.isalnum():
-            raise UnknownSymbolError(key or symbol.strip())
+        key = normalize_symbol(symbol)
         item = _BY_SYMBOL.get(key)
         if item is None:
             raise UnknownSymbolError(key)

@@ -6,21 +6,22 @@ import logging
 from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from app.indicators import compute_indicators
 from app.intel.adapter import UpstreamError
 from app.intel.service import fetch_and_store, read_intel
 from app.kit import KitDemoError, load_kit_demo
-from app.market_data import AS_OF, RANGES, MockMarketAdapter, UnknownSymbolError
+from app.market.service import MarketUnavailableError, market_service
+from app.market_data import PERIODS, RANGE_BARS, UnknownSymbolError
 from app.prediction import forecast_from_candles
 
 logger = logging.getLogger("app")
 STATIC_DIR = Path(__file__).resolve().parent / "static"
-adapter = MockMarketAdapter()
 
 
 class UTF8JSONResponse(JSONResponse):
@@ -72,6 +73,9 @@ class QuoteResponse(BaseModel):
     volume: int
     updated_at: str
     session_date: str
+    cached: bool = False
+    stale: bool = False
+    fetched_at: str | None = None
 
 
 class CandleResponse(BaseModel):
@@ -93,6 +97,45 @@ class HistoryResponse(BaseModel):
     currency: str
     range: str = Field(description="1M、3M 或 6M")
     points: list[CandleResponse]
+    period: str = "1d"
+    as_of: str = ""
+    cached: bool = False
+    stale: bool = False
+    fetched_at: str | None = None
+
+
+class IndicatorRow(BaseModel):
+    time: str
+    ma5: float | None = None
+    ma10: float | None = None
+    ma20: float | None = None
+    ma60: float | None = None
+    volume_ma5: float | None = None
+    volume_ma20: float | None = None
+    macd_dif: float | None = None
+    macd_dea: float | None = None
+    macd_hist: float | None = None
+    rsi14: float | None = None
+    boll_mid: float | None = None
+    boll_upper: float | None = None
+    boll_lower: float | None = None
+
+
+class IndicatorsResponse(BaseModel):
+    source: str
+    is_mock: bool
+    symbol: str
+    name: str
+    market: str
+    kind: str
+    currency: str
+    period: str
+    range: str
+    as_of: str
+    series: list[IndicatorRow]
+    cached: bool = False
+    stale: bool = False
+    fetched_at: str | None = None
 
 
 class PredictionResponse(BaseModel):
@@ -124,10 +167,10 @@ class IntelFetchRequest(BaseModel):
 
 
 app = FastAPI(
-    title="模拟行情终端",
-    version="1.0.0",
+    title="纸带 · A 股行情终端",
+    version="1.1.0",
     default_response_class=UTF8JSONResponse,
-    description="课程演示用行情查询。当前数据源为固定种子的模拟行情。",
+    description="课程演示用 A 股行情与技术指标终端；真实行情失败时回退为明确标识的模拟数据。",
 )
 app.add_middleware(
     CORSMiddleware,
@@ -138,19 +181,23 @@ app.add_middleware(
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
-def _mock_payload(data: dict) -> dict:
-    return {"source": adapter.source, "is_mock": True, **data}
-
-
 def _not_found(symbol: str) -> HTTPException:
     return HTTPException(
         status_code=404,
         detail={
-            "message": f"未找到演示标的 {symbol}。请使用带市场前缀的代码，例如 SH000001 或 SZ399001。",
+            "message": f"未找到标的 {symbol}。请使用带市场前缀的 A 股代码，例如 SH600519 或 SZ000001。",
             "symbol": symbol,
-            "supported": [asdict(item) for item in adapter.supported()],
-            "source": "mock",
-            "is_mock": True,
+            "supported": [asdict(item) for item in market_service.featured()],
+        },
+    )
+
+
+def _market_unavailable(symbol: str, message: str | None = None) -> HTTPException:
+    return HTTPException(
+        status_code=503,
+        detail={
+            "message": message or f"真实行情暂时不可用，且未找到 {symbol} 的模拟回退数据，请稍后重试。",
+            "symbol": symbol,
         },
     )
 
@@ -161,11 +208,10 @@ async def mark_mock_responses(request: Request, call_next):
     if request.url.path.startswith("/api/v1/kit"):
         response.headers["X-Data-Source"] = "kit-precomputed"
         response.headers["Cache-Control"] = "no-store"
-    elif request.url.path.startswith("/api/v1"):
-        response.headers["X-Data-Source"] = "mock"
-        response.headers["Cache-Control"] = "no-store"
     elif request.url.path.startswith("/api/intel"):
         response.headers["X-Data-Source"] = "ashare-intel"
+        response.headers["Cache-Control"] = "no-store"
+    elif request.url.path.startswith("/api/v1"):
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -201,13 +247,15 @@ def favicon():
 
 
 @app.get("/api/v1/health", response_model=HealthResponse, summary="服务健康检查")
-def health():
+def health(response: Response):
+    result = market_service.health()
+    response.headers["X-Data-Source"] = result.meta.source
     return HealthResponse(
         status="ok",
-        source=adapter.source,
-        is_mock=True,
+        source=result.meta.source,
+        is_mock=result.meta.is_mock,
         service="stock-quote-demo",
-        as_of=AS_OF.isoformat(),
+        as_of=result.data.session_date,
     )
 
 
@@ -227,54 +275,146 @@ def kit_demo():
 
 
 @app.get("/api/v1/stocks/search", response_model=SearchResponse, summary="搜索内置演示标的")
-def search(q: str = Query("", max_length=40, description="代码或名称")):
+def search(response: Response, q: str = Query("", max_length=40, description="代码或名称")):
+    result = market_service.search(q)
+    response.headers["X-Data-Source"] = result.meta.source
     return SearchResponse(
-        source=adapter.source,
-        is_mock=True,
+        source=result.meta.source,
+        is_mock=result.meta.is_mock,
         query=q,
-        results=[ListingResponse(**asdict(item)) for item in adapter.search(q)],
+        results=[ListingResponse(**asdict(item)) for item in result.data],
     )
 
 
 @app.get("/api/v1/stocks/{symbol}/quote", response_model=QuoteResponse, summary="查询报价")
-def quote(symbol: str):
+def quote(symbol: str, response: Response):
     try:
-        data = adapter.quote(symbol)
+        result = market_service.quote(symbol)
     except UnknownSymbolError as exc:
         raise _not_found(exc.symbol) from exc
-    return QuoteResponse(**_mock_payload(asdict(data)))
+    except MarketUnavailableError as exc:
+        raise _market_unavailable(symbol, str(exc)) from exc
+    response.headers["X-Data-Source"] = result.meta.source
+    return QuoteResponse(
+        source=result.meta.source,
+        is_mock=result.meta.is_mock,
+        cached=result.meta.cached,
+        stale=result.meta.stale,
+        fetched_at=result.meta.fetched_at,
+        **asdict(result.data),
+    )
 
 
-@app.get("/api/v1/stocks/{symbol}/history", response_model=HistoryResponse, summary="查询日 K")
-def history(symbol: str, range: str = Query("1M", description="1M、3M 或 6M")):
-    if range not in RANGES:
+@app.get("/api/v1/stocks/{symbol}/history", response_model=HistoryResponse, summary="查询 K 线")
+def history(
+    symbol: str,
+    response: Response,
+    range: str = Query("1M", description="1M、3M 或 6M"),
+    period: str = Query("1d", description="1d 或 30m"),
+):
+    if period not in PERIODS:
+        raise HTTPException(
+            status_code=422,
+            detail={"message": "period 仅支持 1d 或 30m", "period": period},
+        )
+    if range not in RANGE_BARS[period]:
         raise HTTPException(
             status_code=422,
             detail={
                 "message": "range 仅支持 1M、3M 或 6M",
                 "range": range,
-                "source": "mock",
-                "is_mock": True,
+                "period": period,
             },
         )
     try:
-        data = adapter.history(symbol, range)
+        result = market_service.history(symbol, range, period)
     except UnknownSymbolError as exc:
         raise _not_found(exc.symbol) from exc
-    payload = asdict(data)
+    except MarketUnavailableError as exc:
+        raise _market_unavailable(symbol, str(exc)) from exc
+    response.headers["X-Data-Source"] = result.meta.source
+    payload = asdict(result.data)
     payload["range"] = payload.pop("range_key")
-    return HistoryResponse(**_mock_payload(payload))
+    payload["as_of"] = payload["points"][-1]["time"] if payload["points"] else ""
+    return HistoryResponse(
+        source=result.meta.source,
+        is_mock=result.meta.is_mock,
+        cached=result.meta.cached,
+        stale=result.meta.stale,
+        fetched_at=result.meta.fetched_at,
+        **payload,
+    )
+
+
+@app.get(
+    "/api/v1/stocks/{symbol}/indicators",
+    response_model=IndicatorsResponse,
+    summary="查询后端技术指标",
+)
+def indicators(
+    symbol: str,
+    response: Response,
+    range: str = Query("3M", description="1M、3M 或 6M"),
+    period: str = Query("1d", description="1d 或 30m"),
+):
+    if period not in PERIODS:
+        raise HTTPException(
+            status_code=422,
+            detail={"message": "period 仅支持 1d 或 30m", "period": period},
+        )
+    if range not in RANGE_BARS[period]:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "message": "range 仅支持 1M、3M 或 6M",
+                "range": range,
+                "period": period,
+            },
+        )
+    try:
+        result = market_service.history(symbol, range, period)
+    except UnknownSymbolError as exc:
+        raise _not_found(exc.symbol) from exc
+    except MarketUnavailableError as exc:
+        raise _market_unavailable(symbol, str(exc)) from exc
+    response.headers["X-Data-Source"] = result.meta.source
+    data = result.data
+    rows = compute_indicators(data.points)
+    return IndicatorsResponse(
+        source=result.meta.source,
+        is_mock=result.meta.is_mock,
+        symbol=data.symbol,
+        name=data.name,
+        market=data.market,
+        kind=data.kind,
+        currency=data.currency,
+        period=data.period,
+        range=range,
+        as_of=data.points[-1].time if data.points else "",
+        series=rows,
+        cached=result.meta.cached,
+        stale=result.meta.stale,
+        fetched_at=result.meta.fetched_at,
+    )
 
 
 @app.get("/api/v1/stocks/{symbol}/prediction", response_model=PredictionResponse, summary="查询下一交易日预测")
-def prediction(symbol: str):
+def prediction(symbol: str, response: Response):
     try:
-        series = adapter.history(symbol, "3M")
+        result = market_service.history(symbol, "3M", "1d")
     except UnknownSymbolError as exc:
         raise _not_found(exc.symbol) from exc
+    except MarketUnavailableError as exc:
+        raise _market_unavailable(symbol, str(exc)) from exc
+    response.headers["X-Data-Source"] = result.meta.source
+    series = result.data
     forecast = forecast_from_candles(series.points)
     return PredictionResponse(
-        **_mock_payload({"symbol": series.symbol, "name": series.name, **asdict(forecast)})
+        source=result.meta.source,
+        is_mock=result.meta.is_mock,
+        symbol=series.symbol,
+        name=series.name,
+        **asdict(forecast),
     )
 
 

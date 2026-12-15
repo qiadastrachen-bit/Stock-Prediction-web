@@ -290,6 +290,7 @@ input::placeholder { color: #6f7788; }
 }
 
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend [hidden] { display: none !important; }
 
 .swatch {
   width: 18px;
@@ -476,6 +477,21 @@ input::placeholder { color: #6f7788; }
 }
 
 #chart { display: block; width: 100%; height: 100%; }
+
+.indicator-wrap {
+  height: 180px;
+  background: var(--plot);
+  border: 1px solid var(--hair);
+  border-top: 0;
+}
+
+#indicator-chart { display: block; width: 100%; height: 100%; }
+
+.chart-source {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font: 12px/1.5 var(--mono);
+}
 
 .chart-note,
 footer p {
@@ -911,6 +927,7 @@ body.is-loading .prediction { opacity: 0.78; }
   .chart-head { align-items: stretch; flex-direction: column; }
   .chart-controls { justify-content: flex-start; }
   .chart-wrap { height: 300px; }
+  .indicator-wrap { height: 140px; }
   .kit-chart-wrap { height: 280px; }
   .shortcuts { gap: 6px; }
   .chip { padding: 7px 8px; }
