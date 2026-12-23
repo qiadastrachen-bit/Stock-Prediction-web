@@ -7,7 +7,7 @@
 <meta name="description" content="课程演示用的暗色 A 股行情、技术指标、新闻情绪与自动研判终端。真实行情不可用时明确回退为模拟数据。" />
 <title>纸带 · A 股行情研判终端</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261215" />
+      <link rel="stylesheet" href="/static/styles.css?v=20261223" />
 </head>
 <body>
   <header class="topbar">
@@ -15,13 +15,14 @@
       <div class="brand">
         <span class="brand-mark" aria-hidden="true"></span>
         <div>
-      <p class="brand-kicker">TAPE V2</p>
+      <p class="brand-kicker">TAPE V3</p>
           <h1>纸带</h1>
         </div>
       </div>
       <p class="brand-sub">A 股行情研判终端</p>
       <div class="top-status">
         <a class="top-link" href="#report">自动报告</a>
+        <a class="top-link" href="#fusion">融合研判</a>
         <a class="top-link" href="#alignment">对齐时间线</a>
         <a class="top-link" href="#kit">KiT 基线</a>
         <a class="top-link" href="#intel">场外信息</a>
@@ -163,6 +164,38 @@
       <div id="report-summary" class="report-summary" hidden></div>
       <pre id="report-body" class="report-body" hidden></pre>
       <button id="report-download" class="report-download" type="button" hidden>下载 Markdown</button>
+    </section>
+
+    <section id="fusion" class="fusion" data-state="idle" aria-labelledby="fusion-title">
+      <div class="fusion-head">
+        <div>
+          <h2 id="fusion-title">场内外融合研判</h2>
+          <p class="fusion-note">把场外文本量化（情绪 / 利好利空事件 / 原文证据）与同期盘面（收益 / 均线 / MACD / RSI / 量能）放到同一个 decision_time 下，输出涨跌概率、特征贡献、多空辩论和事件—异动关联图谱。</p>
+        </div>
+        <div class="fusion-actions">
+          <button id="fusion-button" class="fusion-button" type="button">生成融合研判</button>
+          <button id="fusion-download" class="fusion-download" type="button" hidden>下载 Markdown</button>
+        </div>
+      </div>
+      <p id="fusion-status" class="fusion-status" role="status">点击生成当前标的的场内外综合分析。</p>
+      <div id="fusion-summary" class="report-summary" hidden></div>
+      <div id="fusion-cards" class="fusion-cards" hidden></div>
+      <div id="fusion-contrib" class="fusion-panel" hidden>
+        <h3>特征贡献 · 融合分 = Σ 权重 × 量化值</h3>
+        <div id="fusion-contrib-bars" class="fusion-bars"></div>
+        <p id="fusion-contrib-note" class="fusion-panel-note"></p>
+      </div>
+      <div id="fusion-debate" class="fusion-debate" hidden></div>
+      <div id="fusion-graph-panel" class="fusion-panel" hidden>
+        <div class="fusion-panel-head">
+          <h3>事件 → 股价异动关联图谱</h3>
+          <span class="fusion-panel-badge">事件研究 · 关联不等于因果</span>
+        </div>
+        <div id="fusion-graph" class="fusion-graph"></div>
+        <p id="fusion-graph-note" class="fusion-panel-note"></p>
+      </div>
+      <div id="fusion-ml" class="fusion-panel" hidden></div>
+      <pre id="fusion-body" class="report-body" hidden></pre>
     </section>
 
     <section id="alignment" class="alignment" aria-labelledby="alignment-title">
@@ -311,6 +344,6 @@
     </div>
   </footer>
   <noscript><p class="noscript">需要启用 JavaScript 才能加载行情与技术指标。</p></noscript>
-  <script src="/static/app.js?v=20261215"></script>
+  <script src="/static/app.js?v=20261223"></script>
 </body>
 </html>

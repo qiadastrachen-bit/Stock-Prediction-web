@@ -1,0 +1,869 @@
+{
+  "generated_at": "2026-12-23 14:18:22",
+  "method_version": "fusion-v1",
+  "symbol": "SZ300260",
+  "name": "新莱应材",
+  "decision_time": "2026-12-08 15:00",
+  "mode": "historical",
+  "period": "30m",
+  "range": "1M",
+  "window_hours": 72,
+  "sources": {
+    "market": "sina",
+    "market_is_mock": false,
+    "quote": "sina",
+    "quote_is_mock": false,
+    "news": "ashare-intel",
+    "kit": "kit-precomputed",
+    "daily": "sina",
+    "daily_is_mock": false,
+    "benchmark": "sina"
+  },
+  "alignment": {
+    "decision_time": "2026-12-08 15:00",
+    "news_since": "2026-12-05 15:00",
+    "news_before": "2026-12-08 15:00",
+    "all_count": 30,
+    "included_count": 3,
+    "excluded_count": 27,
+    "included_news": [
+      {
+        "time": "2026-12-07 09:37",
+        "effective_date": "2026-12-07",
+        "source": "新闻",
+        "title": "10股获融资客大手笔净买入",
+        "url": "https://finance.eastmoney.com/a/202612073948709263.html",
+        "sentiment_label": "neutral",
+        "sentiment_score": 0.0,
+        "events": []
+      },
+      {
+        "time": "2026-12-07 09:40",
+        "effective_date": "2026-12-07",
+        "source": "新闻",
+        "title": "创业板公司融资余额减少55.88亿元，19股遭减仓超10%",
+        "url": "https://finance.eastmoney.com/a/202612073948711330.html",
+        "sentiment_label": "neutral",
+        "sentiment_score": 0.0,
+        "events": []
+      },
+      {
+        "time": "2026-12-07 17:35",
+        "effective_date": "2026-12-08",
+        "source": "新闻",
+        "title": "光刻机概念下跌6.76%，主力资金净流出44股",
+        "url": "https://finance.eastmoney.com/a/202612073948989872.html",
+        "sentiment_label": "bearish",
+        "sentiment_score": -0.199777,
+        "events": []
+      }
+    ],
+    "excluded_news": [
+      {
+        "time": "2026-10-28 11:12",
+        "title": "机构风向标 | 新莱应材(300260)2026年三季度已披露前十大机构持股比例合计下跌1.01个百分点",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-16 16:46",
+        "title": "光刻机概念下跌5.54%，主力资金净流出37股",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-17 19:08",
+        "title": "光刻机概念上涨2.78%，5股主力资金净流入超亿元",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-17 19:16",
+        "title": "机械设备行业11月17日资金流向日报",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-18 18:03",
+        "title": "强势股追踪 主力资金连续5日净流入96股",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-19 17:14",
+        "title": "76家公司获海外机构调研",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-20 17:41",
+        "title": "光刻机概念下跌7.79%，主力资金净流出45股",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-20 17:42",
+        "title": "61家公司获海外机构调研",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-21 09:25",
+        "title": "机构调研极端分化：43只个股获超百家调研 澜起科技457家断层领跑",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-23 16:44",
+        "title": "机械设备行业资金流入榜：宇树科技-W、华东重机等净流入资金居前",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-23 17:35",
+        "title": "近日海外机构调研股名单",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-25 15:27",
+        "title": "沪指跌2.03%，创指跌4.19%：零售板块表现活跃，两市成交13831亿元",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-25 16:51",
+        "title": "中芯国际概念下跌7.58%，主力资金净流出75股",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-25 16:52",
+        "title": "光刻机概念下跌7.78%，9股主力资金净流出超5000万元",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-30 16:59",
+        "title": "中芯国际概念上涨7.14%，17股主力资金净流入超亿元",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-30 16:59",
+        "title": "光刻机概念涨8.37%，主力资金净流入这些股",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-04 17:11",
+        "title": "机械设备行业资金流出榜：利欧股份等15股净流出资金超亿元",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-09 17:42",
+        "title": "9.55亿主力资金净流入，光刻机概念涨1.23%",
+        "reason": "晚于 decision_time（不纳入，防未来）"
+      },
+      {
+        "time": "2026-12-10 09:34",
+        "title": "143家公司获机构调研（附名单）",
+        "reason": "晚于 decision_time（不纳入，防未来）"
+      },
+      {
+        "time": "2026-12-10 17:46",
+        "title": "12股今日获机构买入评级",
+        "reason": "晚于 decision_time（不纳入，防未来）"
+      },
+      {
+        "time": "2026-12-11 09:39",
+        "title": "156家公司获机构调研（附名单）",
+        "reason": "晚于 decision_time（不纳入，防未来）"
+      },
+      {
+        "time": "2026-12-11 17:42",
+        "title": "光刻机概念下跌2.47%，主力资金净流出40股",
+        "reason": "晚于 decision_time（不纳入，防未来）"
+      },
+      {
+        "time": "2026-12-14 09:30",
+        "title": "157家公司获机构调研（附名单）",
+        "reason": "晚于 decision_time（不纳入，防未来）"
+      },
+      {
+        "time": "2026-12-14 16:54",
+        "title": "光刻机概念下跌1.32%，6股主力资金净流出超5000万元",
+        "reason": "晚于 decision_time（不纳入，防未来）"
+      },
+      {
+        "time": "2026-12-15 09:31",
+        "title": "169家公司获机构调研（附名单）",
+        "reason": "晚于 decision_time（不纳入，防未来）"
+      },
+      {
+        "time": "2026-12-15 17:01",
+        "title": "中芯国际概念上涨1.58%，7股主力资金净流入超亿元",
+        "reason": "晚于 decision_time（不纳入，防未来）"
+      },
+      {
+        "time": "2026-12-15 17:01",
+        "title": "光刻机概念涨1.28%，主力资金净流入这些股",
+        "reason": "晚于 decision_time（不纳入，防未来）"
+      }
+    ],
+    "as_of": {
+      "market": "2026-12-08 15:00",
+      "news": "2026-12-08 15:00",
+      "kit": "2026-12-08 15:00"
+    },
+    "rules": [
+      "新闻只使用 published_at ≤ decision_time 的记录；更早的只作背景，更晚的剔除。",
+      "交易日 15:00 前（含 15:00）发布的消息对应当日盘面；15:00 后或非交易日发布的消息对应下一个交易日。",
+      "日 K 在决策时刻 15:00 前视为未完成，不进入当日特征。",
+      "ML 标签只使用 decision_time 之前已知的下一交易日收益，决策日样本不参与拟合。"
+    ]
+  },
+  "text_features": {
+    "method": "weighted-sentiment-event-v1",
+    "sample_count": 3,
+    "score": -0.0718,
+    "raw_mean_score": -0.0666,
+    "label": "neutral",
+    "confidence": 0.7746,
+    "effective_score": -0.0556,
+    "event_balance": 0.0,
+    "positive_events": 0,
+    "negative_events": 0,
+    "positive_news": 0,
+    "negative_news": 1,
+    "neutral_news": 2,
+    "event_types": [],
+    "evidence": [],
+    "top_items": [
+      {
+        "title": "光刻机概念下跌6.76%，主力资金净流出44股",
+        "published_at": "2026-12-07 17:35",
+        "source": "新闻",
+        "url": "https://finance.eastmoney.com/a/202612073948989872.html",
+        "sentiment_score": -0.1998,
+        "sentiment_label": "bearish",
+        "weight": 0.734,
+        "events": []
+      },
+      {
+        "title": "创业板公司融资余额减少55.88亿元，19股遭减仓超10%",
+        "published_at": "2026-12-07 09:40",
+        "source": "新闻",
+        "url": "https://finance.eastmoney.com/a/202612073948711330.html",
+        "sentiment_score": 0.0,
+        "sentiment_label": "neutral",
+        "weight": 0.6547,
+        "events": []
+      },
+      {
+        "title": "10股获融资客大手笔净买入",
+        "published_at": "2026-12-07 09:37",
+        "source": "新闻",
+        "url": "https://finance.eastmoney.com/a/202612073948709263.html",
+        "sentiment_score": 0.0,
+        "sentiment_label": "neutral",
+        "weight": 0.6542,
+        "events": []
+      }
+    ],
+    "news_days": [
+      "2026-12-07"
+    ],
+    "half_life_hours": 48.0,
+    "as_of": "2026-12-08 15:00",
+    "note": "情绪分来自既有规则词典/事件模板；本条只做时间衰减、来源与相关性加权，不改变每条新闻的原始极性。"
+  },
+  "market_features": {
+    "method": "daily-technical-composite-v1",
+    "as_of": "2026-12-08",
+    "bars_used": 122,
+    "close": 44.85,
+    "returns": {
+      "1d": 0.028434,
+      "3d": -0.064651,
+      "5d": -0.005323,
+      "10d": 0.107407,
+      "20d": -0.031527
+    },
+    "ma5": 45.94,
+    "ma10": 43.463,
+    "ma20": 43.654,
+    "ma60": 48.30216666666667,
+    "ma_gap_5_20": 0.052366,
+    "ma_gap_20_60": -0.096231,
+    "macd_dif": -0.20808560014463495,
+    "macd_dea": -0.8752554368287473,
+    "macd_hist": 1.3343396733682247,
+    "macd_hist_pct": 2.9751,
+    "rsi14": 50.58563946707363,
+    "boll_mid": 43.654,
+    "boll_upper": 50.72675448464034,
+    "boll_lower": 36.58124551535967,
+    "boll_position": 0.5845498032341793,
+    "volume": 16921686.0,
+    "volume_ma20": 20919866.55,
+    "volume_ratio_20": 0.8089,
+    "volatility_20": 0.064734,
+    "max_drawdown_20": -0.512778,
+    "base_rate_up": 0.471074,
+    "return_days": 121,
+    "drivers": [
+      {
+        "factor": "trend_short",
+        "label": "短期趋势（MA5/MA20）",
+        "value": 0.052366,
+        "signal": 1.0,
+        "tone": "positive",
+        "description": "MA5 比 MA20 高 5.24%"
+      },
+      {
+        "factor": "trend_long",
+        "label": "中期趋势（MA20/MA60）",
+        "value": -0.096231,
+        "signal": -1.0,
+        "tone": "negative",
+        "description": "MA20 比 MA60 低 9.62%"
+      },
+      {
+        "factor": "momentum",
+        "label": "20 日动量",
+        "value": -0.031527,
+        "signal": -0.3153,
+        "tone": "negative",
+        "description": "近 20 个交易日累计下跌 3.15%"
+      },
+      {
+        "factor": "macd",
+        "label": "MACD 柱值",
+        "value": 2.975116,
+        "signal": 1.0,
+        "tone": "positive",
+        "description": "MACD 柱值 1.3343，占收盘价 +2.98%"
+      },
+      {
+        "factor": "rsi",
+        "label": "RSI14 动量位置",
+        "value": 50.585639,
+        "signal": 0.0234,
+        "tone": "neutral",
+        "description": "RSI14=50.59（>50 偏强，<50 偏弱，≥70 超买，≤30 超卖）"
+      },
+      {
+        "factor": "volume",
+        "label": "量价配合",
+        "value": 0.808881,
+        "signal": 0.1147,
+        "tone": "positive",
+        "description": "当日成交量是 20 日均量的 0.81 倍；近 5 日下跌 0.53%"
+      }
+    ],
+    "score": 0.2065,
+    "bias": "偏强",
+    "risk_flags": [
+      "近 20 日波动率 6.47%，波动偏高"
+    ]
+  },
+  "fusion": {
+    "method": "transparent-logistic-fusion-v1",
+    "horizon": "下一交易日",
+    "score": 0.1967,
+    "probability_up": 0.5593,
+    "probability_down": 0.4407,
+    "base_rate_up": 0.4711,
+    "direction": "偏多",
+    "confidence_value": 0.5133,
+    "confidence_label": "中",
+    "label": "新闻中性、KiT偏多",
+    "scenario": "新闻情绪整体中性，但 KiT 多路径偏多；关注路径分散度和后续事件。",
+    "news_label": "neutral",
+    "market_bias": "偏强",
+    "kit_bias": "偏多",
+    "kit_used": true,
+    "weights": {
+      "text": 0.3,
+      "market": 0.45,
+      "kit": 0.25
+    },
+    "contributions": [
+      {
+        "factor": "text",
+        "label": "场外文本（加权情绪 × 置信度）",
+        "weight": 0.3,
+        "value": -0.0556,
+        "contribution": -0.0167,
+        "available": true
+      },
+      {
+        "factor": "market",
+        "label": "场内盘面（技术综合）",
+        "weight": 0.45,
+        "value": 0.2065,
+        "contribution": 0.0929,
+        "available": true
+      },
+      {
+        "factor": "kit",
+        "label": "KiT 多路径（仅对齐时）",
+        "weight": 0.25,
+        "value": 0.4819,
+        "contribution": 0.1205,
+        "available": true
+      }
+    ],
+    "text_effective_score": -0.0556,
+    "market_score": 0.2065,
+    "kit_score": 0.4819,
+    "agreement": 0.8689,
+    "formula": "text_effective = text_score × text_confidence；fusion_score = Σ(weight_i × score_i)；probability_up = sigmoid(logit(base_rate) + 1.8 × fusion_score)",
+    "note": "权重为先验设定：文本噪声大、样本稀疏且日期粒度较粗，权重低于连续可得的盘面数据；KiT 只在 symbol/period/decision_time 同时对及时才加入。概率是模型输出，不是收益保证。"
+  },
+  "kit": {
+    "available": true,
+    "used_in_conclusion": true,
+    "reason": "KiT 已对齐：oos 案例的 symbol / period / decision_time 与本报告一致。",
+    "case": {
+      "case_id": "300260.SZ_30m_20261208",
+      "symbol": "300260.SZ",
+      "period": "30m",
+      "decision_time": "2026-12-08 15:00",
+      "anchor_close": 44.85,
+      "in_sample": false,
+      "training_cutoff": "2026-03-09",
+      "k_paths": 16,
+      "horizon_bars": 40,
+      "steps": 32,
+      "model": "KiT-L 284M",
+      "checkpoint": "ckpt/step_market_284M_train260410/step_market_284M_train260410.pt",
+      "metrics": {
+        "path_count": 16,
+        "horizon_bars": 40,
+        "mean_return": 0.02846342,
+        "median_return": 0.04473484,
+        "up_path_share": 0.5625,
+        "return_q05": -0.08528461,
+        "return_q95": 0.1301218,
+        "return_std": 0.0871709,
+        "price_q05": 41.024985,
+        "price_q95": 50.685963,
+        "terminal_price_mean": 46.126584,
+        "terminal_price_median": 46.856358,
+        "within_path_volatility": 0.01601995
+      },
+      "labels": {
+        "fixed_case": true,
+        "precomputed": true,
+        "realtime": false,
+        "stage3_final": false
+      },
+      "notice": "固定历史案例 / 预计算 / 非实时 / 非阶段三最终版；仅用于课程演示，不构成投资建议。 本案锚点晚于该 checkpoint 的训练截止日 2026-03-09，属于样本外历史案例；单一案例仍不足以证明泛化能力。",
+      "data_repository": "sina_public_api",
+      "dataset_commit": "sina-2026-12-15",
+      "computed_on": "server_GPU_recent_Sina_30m",
+      "generated_at": "2026-12-15 23:18:55"
+    },
+    "metrics": {
+      "path_count": 16,
+      "horizon_bars": 40,
+      "mean_return": 0.02846342,
+      "median_return": 0.04473484,
+      "up_path_share": 0.5625,
+      "return_q05": -0.08528461,
+      "return_q95": 0.1301218,
+      "return_std": 0.0871709,
+      "price_q05": 41.024985,
+      "price_q95": 50.685963,
+      "terminal_price_mean": 46.126584,
+      "terminal_price_median": 46.856358,
+      "within_path_volatility": 0.01601995
+    }
+  },
+  "causal_graph": {
+    "method": "event-study-abnormal-return-v1",
+    "benchmark": {
+      "symbol": "SH000300",
+      "name": "沪深300",
+      "available": true,
+      "source": "sina"
+    },
+    "note": "异常收益 = 个股当日涨跌幅 − 基准当日涨跌幅；15:00 后或非交易日发布的消息映射到下一个交易日。该结果只表示事件与盘面异动的同期关联，不能证明因果；窗口内可能有其他未观测因素。",
+    "threshold_percent": 1.0,
+    "events": [
+      {
+        "id": "event-0",
+        "title": "10股获融资客大手笔净买入",
+        "url": "https://finance.eastmoney.com/a/202612073948709263.html",
+        "published_at": "2026-12-07 09:37",
+        "effective_date": "2026-12-07",
+        "sentiment_label": "neutral",
+        "sentiment_score": 0.0,
+        "event_types": [
+          "未分类"
+        ],
+        "stock_return_percent": -6.2352,
+        "benchmark_return_percent": -0.2916,
+        "abnormal_return_percent": -5.9436,
+        "car01_percent": -3.5943,
+        "volume_ratio_20": 1.0048,
+        "association": "中性伴随",
+        "significant": true
+      },
+      {
+        "id": "event-1",
+        "title": "创业板公司融资余额减少55.88亿元，19股遭减仓超10%",
+        "url": "https://finance.eastmoney.com/a/202612073948711330.html",
+        "published_at": "2026-12-07 09:40",
+        "effective_date": "2026-12-07",
+        "sentiment_label": "neutral",
+        "sentiment_score": 0.0,
+        "event_types": [
+          "未分类"
+        ],
+        "stock_return_percent": -6.2352,
+        "benchmark_return_percent": -0.2916,
+        "abnormal_return_percent": -5.9436,
+        "car01_percent": -3.5943,
+        "volume_ratio_20": 1.0048,
+        "association": "中性伴随",
+        "significant": true
+      },
+      {
+        "id": "event-2",
+        "title": "光刻机概念下跌6.76%，主力资金净流出44股",
+        "url": "https://finance.eastmoney.com/a/202612073948989872.html",
+        "published_at": "2026-12-07 17:35",
+        "effective_date": "2026-12-08",
+        "sentiment_label": "bearish",
+        "sentiment_score": -0.199777,
+        "event_types": [
+          "未分类"
+        ],
+        "stock_return_percent": 2.8434,
+        "benchmark_return_percent": 0.4941,
+        "abnormal_return_percent": 2.3493,
+        "car01_percent": 2.3493,
+        "volume_ratio_20": 0.8089,
+        "association": "反向异动",
+        "significant": true
+      }
+    ],
+    "graph": {
+      "nodes": [
+        {
+          "id": "event-0",
+          "type": "event",
+          "label": "10股获融资客大手笔净买入",
+          "time": "2026-12-07 09:37",
+          "effective_date": "2026-12-07",
+          "sentiment_label": "neutral",
+          "sentiment_score": 0.0,
+          "event_types": [
+            "未分类"
+          ],
+          "abnormal_return_percent": -5.9436,
+          "association": "中性伴随"
+        },
+        {
+          "id": "event-1",
+          "type": "event",
+          "label": "创业板公司融资余额减少55.88亿元，19股遭减仓超10%",
+          "time": "2026-12-07 09:40",
+          "effective_date": "2026-12-07",
+          "sentiment_label": "neutral",
+          "sentiment_score": 0.0,
+          "event_types": [
+            "未分类"
+          ],
+          "abnormal_return_percent": -5.9436,
+          "association": "中性伴随"
+        },
+        {
+          "id": "event-2",
+          "type": "event",
+          "label": "光刻机概念下跌6.76%，主力资金净流出44股",
+          "time": "2026-12-07 17:35",
+          "effective_date": "2026-12-08",
+          "sentiment_label": "bearish",
+          "sentiment_score": -0.199777,
+          "event_types": [
+            "未分类"
+          ],
+          "abnormal_return_percent": 2.3493,
+          "association": "反向异动"
+        },
+        {
+          "id": "market-2026-12-07",
+          "type": "market",
+          "date": "2026-12-07",
+          "abnormal_return_percent": -5.9436,
+          "stock_return_percent": -6.2352,
+          "volume_ratio_20": 1.0048
+        },
+        {
+          "id": "market-2026-12-08",
+          "type": "market",
+          "date": "2026-12-08",
+          "abnormal_return_percent": 2.3493,
+          "stock_return_percent": 2.8434,
+          "volume_ratio_20": 0.8089
+        }
+      ],
+      "edges": [
+        {
+          "source": "event-0",
+          "target": "market-2026-12-07",
+          "association": "中性伴随",
+          "same_direction": false,
+          "weight": 5.9436
+        },
+        {
+          "source": "event-1",
+          "target": "market-2026-12-07",
+          "association": "中性伴随",
+          "same_direction": false,
+          "weight": 5.9436
+        },
+        {
+          "source": "event-2",
+          "target": "market-2026-12-08",
+          "association": "反向异动",
+          "same_direction": false,
+          "weight": 2.3493
+        }
+      ],
+      "event_count": 3,
+      "market_node_count": 2,
+      "max_events": 10
+    },
+    "event_impact": [
+      {
+        "type": "未分类",
+        "count": 3,
+        "mean_abnormal_return_percent": -3.1793,
+        "mean_car01_percent": -1.6131,
+        "same_direction_ratio": 0.0,
+        "significant_count": 3
+      }
+    ],
+    "summary": {
+      "event_count": 3,
+      "significant_count": 3,
+      "same_direction_count": 0,
+      "opposite_direction_count": 1,
+      "mean_abs_abnormal_return_percent": 4.7455
+    }
+  },
+  "ml": {
+    "available": true,
+    "method": "logistic-regression-pure-python-v1",
+    "feature_columns": {
+      "market": [
+        "ret1",
+        "ret5",
+        "ret20",
+        "ma_gap_5_20",
+        "macd_hist_pct",
+        "rsi_centered",
+        "volume_ratio_minus1",
+        "volatility_20"
+      ],
+      "text": [
+        "text_score_5d",
+        "text_news_5d",
+        "text_event_balance_5d"
+      ]
+    },
+    "training": {
+      "samples": 87,
+      "start": "2026-07-30",
+      "end": "2026-12-07",
+      "prediction_date": "2026-12-08",
+      "min_train": 40,
+      "step": 5
+    },
+    "walk_forward": {
+      "market_only": {
+        "samples": 47,
+        "accuracy": 0.4468,
+        "auc": 0.3681,
+        "brier": 0.2852,
+        "predicted_up_rate": 0.8298
+      },
+      "text_market": {
+        "samples": 47,
+        "accuracy": 0.4043,
+        "auc": 0.3755,
+        "brier": 0.3321,
+        "predicted_up_rate": 0.5745
+      },
+      "baseline_up_rate": 0.5057,
+      "majority_accuracy": 0.5057
+    },
+    "prediction": {
+      "date": "2026-12-08",
+      "market_only_probability_up": 0.5231,
+      "text_market_probability_up": 0.3436
+    },
+    "coefficients": {
+      "market_only": [
+        {
+          "feature": "ret1",
+          "coefficient": 0.0581
+        },
+        {
+          "feature": "ret5",
+          "coefficient": 0.0891
+        },
+        {
+          "feature": "ret20",
+          "coefficient": -0.223
+        },
+        {
+          "feature": "ma_gap_5_20",
+          "coefficient": -0.1985
+        },
+        {
+          "feature": "macd_hist_pct",
+          "coefficient": 0.0228
+        },
+        {
+          "feature": "rsi_centered",
+          "coefficient": -0.0626
+        },
+        {
+          "feature": "volume_ratio_minus1",
+          "coefficient": -0.086
+        },
+        {
+          "feature": "volatility_20",
+          "coefficient": 0.2899
+        }
+      ],
+      "text_market": [
+        {
+          "feature": "ret1",
+          "coefficient": 0.0848
+        },
+        {
+          "feature": "ret5",
+          "coefficient": 0.0641
+        },
+        {
+          "feature": "ret20",
+          "coefficient": -0.2312
+        },
+        {
+          "feature": "ma_gap_5_20",
+          "coefficient": -0.1868
+        },
+        {
+          "feature": "macd_hist_pct",
+          "coefficient": 0.0506
+        },
+        {
+          "feature": "rsi_centered",
+          "coefficient": -0.0555
+        },
+        {
+          "feature": "volume_ratio_minus1",
+          "coefficient": -0.056
+        },
+        {
+          "feature": "volatility_20",
+          "coefficient": 0.2846
+        },
+        {
+          "feature": "text_score_5d",
+          "coefficient": 0.2022
+        },
+        {
+          "feature": "text_news_5d",
+          "coefficient": 0.1478
+        },
+        {
+          "feature": "text_event_balance_5d",
+          "coefficient": 0.0
+        }
+      ]
+    },
+    "text_coverage": 0.2299,
+    "usable": false,
+    "usable_rule": "滚动 AUC ≥ 0.55 且准确率不低于多数类基线才视为可用于方向对照",
+    "note": "滚动评估使用扩展窗口（只用当日之前样本训练），指标只代表这只股票在当前可见历史内的表现；样本量小、新闻稀疏，不能当作泛化准确率或投资依据。 滚动 AUC/准确率未超过“随机/多数类”基线，本模型不参与方向结论，仅作方法链路对照。"
+  },
+  "llm": {
+    "configured": false,
+    "used": false,
+    "model": null
+  },
+  "risks": [
+    "新闻情绪来自规则词典/事件模板，可能误读反讽、否定和长文本语境。",
+    "技术指标描述现状，不是未来价格预测。",
+    "KiT 为生成式多路径、样本外单一历史案例，不代表未来保证。",
+    "公开网页行情可能延迟、限流或失败，失败时页面会显示模拟回退标识。",
+    "文本/盘面权重为先验设定，未在本报告中重新优化；不同市场状态下最优权重可能变化。",
+    "ML 对照模型训练样本有限、新闻覆盖率低，滚动指标波动大，不能当作泛化准确率。",
+    "事件研究只度量事件与同期异常收益的关联，不能证明因果，也无法排除其他未观测因素。"
+  ],
+  "limitations": [
+    "单只股票、本地可见的近 6 个月日线；未做跨股票面板或行业中性化。",
+    "文本特征只覆盖已入库新闻/公告；未抓取的报道不会出现在样本和情绪指数里。",
+    "日线为不复权数据；分红、送转等除权日可能带来价格跳变，需结合公告阅读。",
+    "停牌、涨跌停、盘后固定价格交易与财报披露精确时点未单独建模。",
+    "LLM 默认关闭；只有配置密钥时启用，且 LLM 输出只用于辩论文本，不改变系统计算的数字。"
+  ],
+  "disclaimer": "本报告为课程项目自动生成，不构成投资建议；行情来自公开网页接口，文本情绪为规则基线，ML 对照模型样本有限，事件研究只反映同期关联而非因果。",
+  "debate": {
+    "method": "evidence-debate-v1",
+    "llm_used": false,
+    "llm_model": null,
+    "llm_note": "未配置 LLM_API_KEY（或未启用 LLM），本辩论由确定性证据规则生成；配置 OpenAI 兼容接口后会自动调用并由本地校验兜底。",
+    "bull": {
+      "role": "多头分析师",
+      "stance": "尽可能找出支持上涨的可追溯证据",
+      "points": [
+        {
+          "claim": "盘面信号：短期趋势（MA5/MA20）偏强",
+          "evidence": "MA5 比 MA20 高 5.24%（信号 +1.00）"
+        },
+        {
+          "claim": "盘面信号：MACD 柱值偏强",
+          "evidence": "MACD 柱值 1.3343，占收盘价 +2.98%（信号 +1.00）"
+        },
+        {
+          "claim": "融合模型给出上涨概率 55.9%",
+          "evidence": "高于该股近 121 个交易日的历史上涨频率 47.1%；融合分 +0.197。"
+        }
+      ]
+    },
+    "bear": {
+      "role": "空头分析师",
+      "stance": "尽可能找出支持下跌或需要警惕的证据",
+      "points": [
+        {
+          "claim": "文本情绪偏空：加权指数 -0.07",
+          "evidence": "样本 3 条，偏空 1 / 偏多 0；文本置信度 0.77，利空事件 0。"
+        },
+        {
+          "claim": "盘面压力：中期趋势（MA20/MA60）偏弱",
+          "evidence": "MA20 比 MA60 低 9.62%（信号 -1.00）"
+        },
+        {
+          "claim": "盘面压力：20 日动量偏弱",
+          "evidence": "近 20 个交易日累计下跌 3.15%（信号 -0.32）"
+        },
+        {
+          "claim": "波动/交易风险",
+          "evidence": "近 20 日波动率 6.47%，波动偏高"
+        }
+      ]
+    },
+    "referee": {
+      "role": "裁判 / 风控",
+      "verdict": "新闻中性、KiT偏多；方向 偏多，下一交易日上涨概率 55.9%（历史上涨基准 47.1%），融合置信度 51%。",
+      "reason": "文本侧加权情绪 -0.07（样本 3 条，置信度 0.77），盘面侧综合 +0.21（偏强），文本中性，盘面主导。主结论使用预先设定权重的可解释融合；ML 仅作对照。",
+      "watch": [
+        "下一交易日能否守住 MA20（43.65）并放量确认",
+        "近 20 日波动率 6.47%，波动偏高",
+        "窗口内事件的后续公告与兑现情况"
+      ]
+    }
+  },
+  "methodology": {
+    "text": "weighted-sentiment-event-v1",
+    "market": "daily-technical-composite-v1",
+    "fusion": "transparent-logistic-fusion-v1",
+    "causal": "event-study-abnormal-return-v1",
+    "ml": "logistic-regression-pure-python-v1",
+    "debate": "evidence-debate-v1"
+  },
+  "markdown": "# 新莱应材（SZ300260）场内外综合分析报告\n\n- 系统自动生成时间：2026-12-23 14:18:22\n- 决策时刻（decision_time）：2026-12-08 15:00\n- 报告模式：历史回看（decision_time 截断）\n- 融合口径：日线盘面 + 回看窗口场外文本 + 对齐 KiT（如有）；预测期限：下一交易日\n- 行情周期 / 范围：30m / 1M\n- 行情数据源：sina（日线来源 sina，is_mock=False）；新闻来源：ashare-intel\n- 基准：沪深300（sina）\n- 方法版本：fusion-v1；本报告为课程项目自动生成，不构成投资建议；行情来自公开网页接口，文本情绪为规则基线，ML 对照模型样本有限，事件研究只反映同期关联而非因果。\n\n## 1. 一页结论\n\n- **融合结论：新闻中性、KiT偏多**；下一交易日上涨概率 **55.9%**（该股历史上涨基准 47.1%），方向 偏多，融合置信度 中（0.51）。\n- 场外文本：加权情绪指数 -0.07（中性，样本 3 条，文本置信度 0.77）；偏多 0 / 偏空 1 / 中性 2，利好事件 0 / 利空事件 0。\n- 场内盘面：收盘 44.85（2026-12-08），1/5/20 日 +2.84% / -0.53% / -3.15%；技术综合 +0.21（偏强）。\n- 多空裁判：新闻中性、KiT偏多；方向 偏多，下一交易日上涨概率 55.9%（历史上涨基准 47.1%），融合置信度 51%。\n- 关键提醒：新闻情绪整体中性，但 KiT 多路径偏多；关注路径分散度和后续事件。\n- 辩论生成方式：evidence-debate-v1（LLM 已使用=False）。\n\n## 2. 时间对齐与数据口径\n\n- 决策时刻：2026-12-08 15:00；新闻只取 2026-12-05 15:00 至 2026-12-08 15:00 之间、且 ≤ decision_time 的记录。\n- 新闻/公告共 30 条：纳入 3 条，剔除 27 条（窗口外仅作背景，或晚于决策时刻用于防未来）。\n- 日线使用 122 根，最后一根为 2026-12-08；价格与指标只用已完成的日 K。\n- 对齐规则：\n  - 新闻只使用 published_at ≤ decision_time 的记录；更早的只作背景，更晚的剔除。\n  - 交易日 15:00 前（含 15:00）发布的消息对应当日盘面；15:00 后或非交易日发布的消息对应下一个交易日。\n  - 日 K 在决策时刻 15:00 前视为未完成，不进入当日特征。\n  - ML 标签只使用 decision_time 之前已知的下一交易日收益，决策日样本不参与拟合。\n\n### 纳入结论的新闻/公告\n\n| 发布时间 | 对应交易日 | 来源 | 标题 | 情绪 | 事件 |\n| --- | --- | --- | --- | --- | --- |\n| 2026-12-07 09:37 | 2026-12-07 | 新闻 | [10股获融资客大手笔净买入](https://finance.eastmoney.com/a/202612073948709263.html) | 中性 +0.00 | — |\n| 2026-12-07 09:40 | 2026-12-07 | 新闻 | [创业板公司融资余额减少55.88亿元，19股遭减仓超10%](https://finance.eastmoney.com/a/202612073948711330.html) | 中性 +0.00 | — |\n| 2026-12-07 17:35 | 2026-12-08 | 新闻 | [光刻机概念下跌6.76%，主力资金净流出44股](https://finance.eastmoney.com/a/202612073948989872.html) | 偏空 -0.20 | — |\n\n### 被防未来规则剔除的新闻（示例）\n\n- 2026-12-09 17:42 · 9.55亿主力资金净流入，光刻机概念涨1.23%（晚于 decision_time（不纳入，防未来））\n- 2026-12-10 09:34 · 143家公司获机构调研（附名单）（晚于 decision_time（不纳入，防未来））\n- 2026-12-10 17:46 · 12股今日获机构买入评级（晚于 decision_time（不纳入，防未来））\n- 2026-12-11 09:39 · 156家公司获机构调研（附名单）（晚于 decision_time（不纳入，防未来））\n- 2026-12-11 17:42 · 光刻机概念下跌2.47%，主力资金净流出40股（晚于 decision_time（不纳入，防未来））\n\n## 3. 场外文本量化提取\n\n- 方法：weighted-sentiment-event-v1；每条新闻先沿用阶段二的规则情绪分/利好利空事件，再做时间衰减与来源加权。\n- 时间衰减：半衰期 48 小时，最近 24 小时权重约 0.71；公告权重 1.15，标题直接出现股票名称/代码的权重 1.2。\n- 文本置信度 = min(1, √(样本数/5))；样本 3 条 -> 置信度 0.77。\n- **加权情绪指数：-0.07（中性）**；简单平均 -0.07，事件极性平衡 +0.00（范围 -1~+1）。\n- 说明：情绪分来自既有规则词典/事件模板；本条只做时间衰减、来源与相关性加权，不改变每条新闻的原始极性。\n\n- 窗口内没有可追溯的情绪事件证据。\n\n## 4. 场内盘面特征\n\n- 收盘 44.85（as_of 2026-12-08）；1/3/5/10/20 日收益 +2.84% / -6.47% / -0.53% / +10.74% / -3.15%。\n- MA5 / MA20 / MA60：45.94 / 43.65 / 48.30；MA5/MA20 偏离 +5.24%，MA20/MA60 偏离 -9.62%。\n- MACD DIF/DEA/HIST：-0.2081 / -0.8753 / 1.3343；RSI14=50.59。\n- 量比（当日量/20 日均量）=0.81；20 日波动率 6.47%；20 日最大回撤 -51.28%；BOLL 位置 0.58。\n- 历史上涨频率（近 121 个交易日）：47.1%。\n- **盘面技术综合：+0.21（偏强）**；该分数只描述已完成 K 线，不是预测。\n\n| 盘面因子 | 原始值 | 信号（-1~1） | 解读 |\n| --- | --- | --- | --- |\n| 短期趋势（MA5/MA20） | 0.0524 | +1.00 | MA5 比 MA20 高 5.24% |\n| 中期趋势（MA20/MA60） | -0.0962 | -1.00 | MA20 比 MA60 低 9.62% |\n| 20 日动量 | -0.0315 | -0.32 | 近 20 个交易日累计下跌 3.15% |\n| MACD 柱值 | 2.9751 | +1.00 | MACD 柱值 1.3343，占收盘价 +2.98% |\n| RSI14 动量位置 | 50.5856 | +0.02 | RSI14=50.59（>50 偏强，<50 偏弱，≥70 超买，≤30 超卖） |\n| 量价配合 | 0.8089 | +0.11 | 当日成交量是 20 日均量的 0.81 倍；近 5 日下跌 0.53% |\n\n- 风险标记：近 20 日波动率 6.47%，波动偏高\n\n## 5. 融合逻辑与涨跌概率\n\n### 5.1 公式\n\n```text\ntext_effective = text_score × text_confidence\nfusion_score   = Σ weight_i × score_i\nprobability_up = sigmoid(logit(base_rate) + 1.8 × fusion_score)\n```\n\n- text_score = -0.07（中性）；text_confidence = 0.77；text_effective = -0.056。\n- market_score = +0.21（偏强）。\n- 历史基准上涨率 base_rate = 47.1%；融合分 fusion_score = +0.197。\n- 对齐 KiT：300260.SZ_30m_20261208 · 300260.SZ / 30m / 2026-12-08 15:00，in_sample=False，K=16；KiT 侧评分 +0.48。\n\n| 融合因子 | 权重 | 量化值 | 贡献 |\n| --- | --- | --- | --- |\n| 场外文本（加权情绪 × 置信度） | 30% | -0.056 | -0.0167 |\n| 场内盘面（技术综合） | 45% | +0.206 | +0.0929 |\n| KiT 多路径（仅对齐时） | 25% | +0.482 | +0.1205 |\n\n- **概率结果：下一交易日上涨 55.9%，下跌/非上涨 44.1%；方向 偏多。**\n- 情景标签：新闻中性、KiT偏多。新闻情绪整体中性，但 KiT 多路径偏多；关注路径分散度和后续事件。\n\n### 5.2 为什么这样融合\n\n- 文本侧是场外信息，单条新闻噪声大、样本稀疏、时间粒度较粗，因此先乘文本置信度，再给较低权重；盘面侧是连续、同频且覆盖完整的同期数据，给较高权重。\n- 文本没有样本时，文本权重自动置零，只由盘面和已对齐的 KiT 决定；避免“没有新闻”被误当成“新闻中性”。\n- KiT 只有 symbol / period / decision_time 同时匹配时才参与；本次已对齐并计入。\n- 情景标签沿用阶段三的规则矩阵（新闻情绪 × 盘面技术 / KiT），方向概率来自上述加权融合分；两者同时展示，便于看出“为什么是利好但盘面偏弱”。\n- 文本与盘面背离时，置信度会下降；概率是模型输出，不是收益保证。\n\n## 6. 机器学习融合对照（逻辑回归）\n\n- 方法：logistic-regression-pure-python-v1（标准化 + L2，批量梯度下降，固定迭代与确定性初始化）；滚动评估为扩展窗口，最少训练 40 条，每步 5 个交易日。\n- 训练样本：87 条，2026-07-30 至 2026-12-07；预测日 2026-12-08。\n- 特征：盘面 8 个 + 文本 3 个；文本特征为最近 5 个交易日的加权情绪、新闻数与事件极性平衡。\n- 滚动可用性：否（滚动 AUC ≥ 0.55 且准确率不低于多数类基线才视为可用于方向对照）。 **本模型不参与方向结论，下面概率仅作方法链路诊断。**\n\n| 对照模型 | 滚动样本 | 准确率 | AUC | Brier |\n| --- | --- | --- | --- | --- |\n| 仅盘面 | 47 | 0.45 | 0.37 | 0.29 |\n| 盘面 + 文本 | 47 | 0.40 | 0.38 | 0.33 |\n\n- 滚动评估的多数类准确率 0.51，整体上涨率 50.6%。\n- 决策日概率（诊断值，不参与结论）：仅盘面 52.3%；盘面 + 文本 34.4%。\n- 文本特征覆盖率 23.0%（有文本特征的训练日占比）。\n- 说明：滚动评估使用扩展窗口（只用当日之前样本训练），指标只代表这只股票在当前可见历史内的表现；样本量小、新闻稀疏，不能当作泛化准确率或投资依据。 滚动 AUC/准确率未超过“随机/多数类”基线，本模型不参与方向结论，仅作方法链路对照。\n\n| 盘面+文本模型特征 | 标准化系数 |\n| --- | --- |\n| ret1 | +0.0848 |\n| ret5 | +0.0641 |\n| ret20 | -0.2312 |\n| ma_gap_5_20 | -0.1868 |\n| macd_hist_pct | +0.0506 |\n| rsi_centered | -0.0555 |\n| volume_ratio_minus1 | -0.0560 |\n| volatility_20 | +0.2846 |\n| text_score_5d | +0.2022 |\n| text_news_5d | +0.1478 |\n| text_event_balance_5d | +0.0000 |\n\n## 7. 多空辩论\n\n- 生成方式：evidence-debate-v1；LLM 已使用=False。未配置 LLM_API_KEY（或未启用 LLM），本辩论由确定性证据规则生成；配置 OpenAI 兼容接口后会自动调用并由本地校验兜底。\n\n### 多头分析师\n\n- 立场：尽可能找出支持上涨的可追溯证据\n- **盘面信号：短期趋势（MA5/MA20）偏强**：MA5 比 MA20 高 5.24%（信号 +1.00）\n- **盘面信号：MACD 柱值偏强**：MACD 柱值 1.3343，占收盘价 +2.98%（信号 +1.00）\n- **融合模型给出上涨概率 55.9%**：高于该股近 121 个交易日的历史上涨频率 47.1%；融合分 +0.197。\n\n### 空头分析师\n\n- 立场：尽可能找出支持下跌或需要警惕的证据\n- **文本情绪偏空：加权指数 -0.07**：样本 3 条，偏空 1 / 偏多 0；文本置信度 0.77，利空事件 0。\n- **盘面压力：中期趋势（MA20/MA60）偏弱**：MA20 比 MA60 低 9.62%（信号 -1.00）\n- **盘面压力：20 日动量偏弱**：近 20 个交易日累计下跌 3.15%（信号 -0.32）\n- **波动/交易风险**：近 20 日波动率 6.47%，波动偏高\n\n### 裁判 / 风控\n\n- 结论：新闻中性、KiT偏多；方向 偏多，下一交易日上涨概率 55.9%（历史上涨基准 47.1%），融合置信度 51%。\n- 依据：文本侧加权情绪 -0.07（样本 3 条，置信度 0.77），盘面侧综合 +0.21（偏强），文本中性，盘面主导。主结论使用预先设定权重的可解释融合；ML 仅作对照。\n- 观察清单：\n  - 下一交易日能否守住 MA20（43.65）并放量确认\n  - 近 20 日波动率 6.47%，波动偏高\n  - 窗口内事件的后续公告与兑现情况\n\n## 8. 事件—股价异动关联图谱（事件研究）\n\n- 方法：event-study-abnormal-return-v1；异常收益 = 个股当日涨跌幅 − 基准当日涨跌幅；15:00 后或非交易日发布的消息映射到下一个交易日。该结果只表示事件与盘面异动的同期关联，不能证明因果；窗口内可能有其他未观测因素。\n- 基准：沪深300（SH000300，可用=True）。\n- 汇总：窗口内 3 个事件，|异常收益| ≥ 1.0% 的有 3 个；同向 0 个，反向 1 个；平均 |异常收益| 4.75%。\n\n| 事件时间 | 对应交易日 | 标题 | 情绪 | 事件类型 | 个股涨跌 | 基准涨跌 | 异常收益 | CAR[0,1] | 量比 | 关联判断 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| 2026-12-07 09:37 | 2026-12-07 | [10股获融资客大手笔净买入](https://finance.eastmoney.com/a/202612073948709263.html) | neutral | 未分类 | -6.24% | -0.29% | -5.94% | -3.59% | 1.00 | 中性伴随 |\n| 2026-12-07 09:40 | 2026-12-07 | [创业板公司融资余额减少55.88亿元，19股遭减仓超10%](https://finance.eastmoney.com/a/202612073948711330.html) | neutral | 未分类 | -6.24% | -0.29% | -5.94% | -3.59% | 1.00 | 中性伴随 |\n| 2026-12-07 17:35 | 2026-12-08 | [光刻机概念下跌6.76%，主力资金净流出44股](https://finance.eastmoney.com/a/202612073948989872.html) | bearish | 未分类 | +2.84% | +0.49% | +2.35% | +2.35% | 0.81 | 反向异动 |\n\n| 事件类型 | 事件数 | 平均异常收益 | 平均 CAR[0,1] | 同向占比 | 显著事件数 |\n| --- | --- | --- | --- | --- | --- |\n| 未分类 | 3 | -3.18% | -1.61% | 0% | 3 |\n\n- 图谱边（事件 → 异动交易日）：\n  - 10股获融资客大手笔净买入 → 2026-12-07：异常收益 -5.94%，中性伴随\n  - 创业板公司融资余额减少55.88亿元，19股遭减仓超10% → 2026-12-07：异常收益 -5.94%，中性伴随\n  - 光刻机概念下跌6.76%，主力资金净流出44股 → 2026-12-08：异常收益 +2.35%，反向异动\n\n## 9. 风险、局限与复核\n\n### 风险\n\n- 新闻情绪来自规则词典/事件模板，可能误读反讽、否定和长文本语境。\n- 技术指标描述现状，不是未来价格预测。\n- KiT 为生成式多路径、样本外单一历史案例，不代表未来保证。\n- 公开网页行情可能延迟、限流或失败，失败时页面会显示模拟回退标识。\n- 文本/盘面权重为先验设定，未在本报告中重新优化；不同市场状态下最优权重可能变化。\n- ML 对照模型训练样本有限、新闻覆盖率低，滚动指标波动大，不能当作泛化准确率。\n- 事件研究只度量事件与同期异常收益的关联，不能证明因果，也无法排除其他未观测因素。\n\n### 局限\n\n- 单只股票、本地可见的近 6 个月日线；未做跨股票面板或行业中性化。\n- 文本特征只覆盖已入库新闻/公告；未抓取的报道不会出现在样本和情绪指数里。\n- 日线为不复权数据；分红、送转等除权日可能带来价格跳变，需结合公告阅读。\n- 停牌、涨跌停、盘后固定价格交易与财报披露精确时点未单独建模。\n- LLM 默认关闭；只有配置密钥时启用，且 LLM 输出只用于辩论文本，不改变系统计算的数字。\n\n### 复核\n\n- 接口：`GET /api/v1/stocks/{symbol}/fusion?period=1d&range=3M&window_hours=72&decision_time=YYYY-MM-DD HH:MM`\n- 本次请求：`GET /api/v1/stocks/SZ300260/fusion?period=30m&range=1M&window_hours=72&decision_time=2026-12-08%2015%3A00`\n- 复核时应同时检查：决定时刻之后的新闻是否全部剔除、日线最后一根是否 ≤ decision_time、训练标签是否只使用 decision_time 之前已知的下一交易日收益。\n\n---\n\n本报告为课程项目自动生成，不构成投资建议；行情来自公开网页接口，文本情绪为规则基线，ML 对照模型样本有限，事件研究只反映同期关联而非因果。"
+}

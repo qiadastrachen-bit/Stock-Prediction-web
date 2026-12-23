@@ -112,6 +112,7 @@ INSTRUMENTS: tuple[Instrument, ...] = (
     Instrument("SZ000858", "五粮液", "SZ", "stock", 128.5, 0.017, 1_600_000),
     Instrument("SH601318", "中国平安", "SH", "stock", 52.4, 0.014, 48_000_000),
     Instrument("SZ000001", "平安银行", "SZ", "stock", 11.85, 0.013, 95_000_000),
+    Instrument("SZ300260", "新莱应材", "SZ", "stock", 44.85, 0.020, 1_200_000),
 )
 
 _BY_SYMBOL = {item.symbol: item for item in INSTRUMENTS}

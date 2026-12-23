@@ -1,0 +1,1460 @@
+{
+  "generated_at": "2026-12-23 14:18:20",
+  "method_version": "fusion-v1",
+  "symbol": "SH600519",
+  "name": "贵州茅台",
+  "decision_time": "2026-12-15 15:00",
+  "mode": "historical",
+  "period": "1d",
+  "range": "3M",
+  "window_hours": 96,
+  "sources": {
+    "market": "sina",
+    "market_is_mock": false,
+    "quote": "sina",
+    "quote_is_mock": false,
+    "news": "ashare-intel",
+    "kit": "kit-precomputed",
+    "daily": "sina",
+    "daily_is_mock": false,
+    "benchmark": "sina"
+  },
+  "alignment": {
+    "decision_time": "2026-12-15 15:00",
+    "news_since": "2026-12-11 15:00",
+    "news_before": "2026-12-15 15:00",
+    "all_count": 60,
+    "included_count": 10,
+    "excluded_count": 50,
+    "included_news": [
+      {
+        "time": "2026-12-11 17:06",
+        "effective_date": "2026-12-14",
+        "source": "新闻",
+        "title": "贵州茅台：2026年中期每股派现25.6元 股权登记日为12月17日",
+        "url": "https://finance.eastmoney.com/a/202612113953529991.html",
+        "sentiment_label": "bullish",
+        "sentiment_score": 0.666823,
+        "events": [
+          "分红派息"
+        ]
+      },
+      {
+        "time": "2026-12-11 17:42",
+        "effective_date": "2026-12-14",
+        "source": "新闻",
+        "title": "深沪北百元股数量达148只，科创板股票占49.32%",
+        "url": "https://finance.eastmoney.com/a/202612113953587555.html",
+        "sentiment_label": "neutral",
+        "sentiment_score": 0.0,
+        "events": []
+      },
+      {
+        "time": "2026-12-11 18:07",
+        "effective_date": "2026-12-14",
+        "source": "新闻",
+        "title": "10派256元！600519，分红320亿元，下周四登记！",
+        "url": "https://finance.eastmoney.com/a/202612113953596480.html",
+        "sentiment_label": "bullish",
+        "sentiment_score": 0.791338,
+        "events": [
+          "分红派息"
+        ]
+      },
+      {
+        "time": "2026-12-11 20:09",
+        "effective_date": "2026-12-14",
+        "source": "新闻",
+        "title": "每股25.60元，总额320.02亿元！贵州茅台中期分红创三年新高",
+        "url": "https://finance.eastmoney.com/a/202612113953707615.html",
+        "sentiment_label": "bullish",
+        "sentiment_score": 0.562341,
+        "events": [
+          "分红派息"
+        ]
+      },
+      {
+        "time": "2026-12-11 23:27",
+        "effective_date": "2026-12-14",
+        "source": "新闻",
+        "title": "晶华微可能被实施重大违法强制退市；贵州茅台中期分红320.02亿元丨公告精选",
+        "url": "https://finance.eastmoney.com/a/202612113953910754.html",
+        "sentiment_label": "bullish",
+        "sentiment_score": 0.209,
+        "events": [
+          "分红派息"
+        ]
+      },
+      {
+        "time": "2026-12-12 00:00",
+        "effective_date": "2026-12-14",
+        "source": "公告",
+        "title": "贵州茅台2026年中期权益分派实施公告",
+        "url": "https://static.cninfo.com.cn/finalpage/2026-12-12/1225720858.PDF",
+        "sentiment_label": "neutral",
+        "sentiment_score": 0.0,
+        "events": []
+      },
+      {
+        "time": "2026-12-12 14:22",
+        "effective_date": "2026-12-14",
+        "source": "新闻",
+        "title": "贵州茅台中期分红超320亿元创三年新高，每10股派发现金红利256元",
+        "url": "https://finance.eastmoney.com/a/202612123954210572.html",
+        "sentiment_label": "bullish",
+        "sentiment_score": 0.883171,
+        "events": [
+          "分红派息"
+        ]
+      },
+      {
+        "time": "2026-12-14 09:31",
+        "effective_date": "2026-12-14",
+        "source": "新闻",
+        "title": "10股受融资客青睐，净买入超亿元",
+        "url": "https://finance.eastmoney.com/a/202612143954484667.html",
+        "sentiment_label": "neutral",
+        "sentiment_score": 0.0,
+        "events": []
+      },
+      {
+        "time": "2026-12-14 11:55",
+        "effective_date": "2026-12-14",
+        "source": "新闻",
+        "title": "每股现金红利25.60元！红利质量（931468.CSI）新晋成分股贵州茅台（600519.SH）发布2026年中期权益分派实施公告！",
+        "url": "https://stock.eastmoney.com/a/202612143954598679.html",
+        "sentiment_label": "bullish",
+        "sentiment_score": 0.40845,
+        "events": [
+          "分红派息"
+        ]
+      },
+      {
+        "time": "2026-12-14 16:54",
+        "effective_date": "2026-12-15",
+        "source": "新闻",
+        "title": "深沪北百元股数量达148只，电子行业占比最高",
+        "url": "https://finance.eastmoney.com/a/202612143954736016.html",
+        "sentiment_label": "neutral",
+        "sentiment_score": 0.0,
+        "events": []
+      }
+    ],
+    "excluded_news": [
+      {
+        "time": "2026-05-22 00:00",
+        "title": "贵州茅台独立董事候选人声明与承诺（盛雷鸣）",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-05-22 00:00",
+        "title": "贵州茅台关于聘任董事会秘书的公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-05-22 00:00",
+        "title": "贵州茅台独立董事候选人声明与承诺（郭田勇）",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-05-22 00:00",
+        "title": "贵州茅台独立董事候选人声明与承诺（王鑫）",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-05-22 00:00",
+        "title": "贵州茅台关于召开2025年度股东会的通知",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-05-28 00:00",
+        "title": "贵州茅台关于回购股份实施结果暨股份变动的公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-06-03 00:00",
+        "title": "贵州茅台2025年度股东会会议资料",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-06-03 00:00",
+        "title": "贵州茅台关于调整2025年年度利润分配方案每股分红金额的公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-06-12 00:00",
+        "title": "贵州茅台关于聘任董事会秘书的公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-06-12 00:00",
+        "title": "贵州茅台董事、高级管理人员考核和薪酬管理办法",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-06-12 00:00",
+        "title": "贵州茅台第五届董事会2026年度第一次会议决议公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-06-12 00:00",
+        "title": "北京市金杜律师事务所关于贵州茅台酒股份有限公司2025年度股东会之法律意见书",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-06-12 00:00",
+        "title": "贵州茅台2025年度股东会决议公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-06-12 00:00",
+        "title": "贵州茅台关于职工董事选举结果的公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-06-22 00:00",
+        "title": "贵州茅台2025年年度权益分派实施公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-07-18 00:00",
+        "title": "贵州茅台重大事项公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-08-15 00:00",
+        "title": "贵州茅台关于召开2026年半年度业绩说明会的公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-08-15 00:00",
+        "title": "贵州茅台2026年半年度报告摘要",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-08-15 00:00",
+        "title": "贵州茅台第五届董事会2026年度第三次会议决议公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-08-15 00:00",
+        "title": "贵州茅台关于贵州茅台集团财务有限公司的风险评估报告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-08-15 00:00",
+        "title": "贵州茅台关于会计政策变更的公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-08-15 00:00",
+        "title": "贵州茅台2026年半年度报告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-10-31 00:00",
+        "title": "贵州茅台2026年第三季度报告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-10-31 00:00",
+        "title": "贵州茅台关于公司高级管理人员2026年度薪酬兑现方案的公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-10-31 00:00",
+        "title": "贵州茅台第五届董事会2026年度第七次会议决议公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-10-31 00:00",
+        "title": "贵州茅台2026年第三季度主要经营数据公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-03 00:00",
+        "title": "贵州茅台关于召开2026年第三季度业绩说明会的公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-28 00:00",
+        "title": "贵州茅台2026年中期利润分配方案公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-28 00:00",
+        "title": "贵州茅台第五届董事会2026年度第八次会议决议公告",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-11-30 10:23",
+        "title": "源杰科技大涨 股价反超宇树科技 跻身A股第三高价股",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-03 21:03",
+        "title": "8只个股大宗交易超5000万元",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-04 10:33",
+        "title": "贵州茅台股价突破1500元/股",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-07 16:31",
+        "title": "12月7日盘后固定价格交易额8.07亿元",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-07 16:53",
+        "title": "14股特大单净流入资金超2亿元",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-07 16:53",
+        "title": "食品饮料行业今日净流入资金16.35亿元，五粮液等8股净流入资金超5000万元",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-07 17:34",
+        "title": "超级品牌概念涨2.08%，主力资金净流入这些股",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-07 17:34",
+        "title": "14.25亿主力资金净流入，白酒概念涨2.36%",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-07 18:09",
+        "title": "“白黄啤”酒业个股集体飘红，“黄酒一哥”会稽山等3家白酒股涨停",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-08 09:18",
+        "title": "杠杆资金大手笔加仓股名单",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-08 15:54",
+        "title": "资金开始抄底消费？贵州茅台股价正在逼近年内新高",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-08 16:41",
+        "title": "贵州茅台旗下进出口公司“换帅” 陈璐接任董事长一职",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-08 16:43",
+        "title": "12月8日22只股盘后交易额超500万元",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-08 17:35",
+        "title": "2.62亿元资金今日流出食品饮料股",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-09 09:37",
+        "title": "29股受融资客青睐，净买入超亿元",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-09 17:40",
+        "title": "食品饮料行业资金流出榜：贵州茅台、黑芝麻等净流出资金居前",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-09 20:41",
+        "title": "6只个股大宗交易超5000万元",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-10 17:45",
+        "title": "深沪北百元股排行榜",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-10 17:47",
+        "title": "白酒概念上涨3.18%，6股主力资金净流入超亿元",
+        "reason": "早于回看窗口（仅作背景）"
+      },
+      {
+        "time": "2026-12-15 17:02",
+        "title": "深沪北百元股数量达150只，电子行业占比最高",
+        "reason": "晚于 decision_time（不纳入，防未来）"
+      },
+      {
+        "time": "2026-12-15 20:20",
+        "title": "沪市中期分红已派发超6380亿元 还有超千亿红包“在路上”",
+        "reason": "晚于 decision_time（不纳入，防未来）"
+      }
+    ],
+    "as_of": {
+      "market": "2026-12-15",
+      "news": "2026-12-15 15:00",
+      "kit": null
+    },
+    "rules": [
+      "新闻只使用 published_at ≤ decision_time 的记录；更早的只作背景，更晚的剔除。",
+      "交易日 15:00 前（含 15:00）发布的消息对应当日盘面；15:00 后或非交易日发布的消息对应下一个交易日。",
+      "日 K 在决策时刻 15:00 前视为未完成，不进入当日特征。",
+      "ML 标签只使用 decision_time 之前已知的下一交易日收益，决策日样本不参与拟合。"
+    ]
+  },
+  "text_features": {
+    "method": "weighted-sentiment-event-v1",
+    "sample_count": 10,
+    "score": 0.3099,
+    "raw_mean_score": 0.3521,
+    "label": "bullish",
+    "confidence": 1.0,
+    "effective_score": 0.3099,
+    "event_balance": 1.0,
+    "positive_events": 6,
+    "negative_events": 0,
+    "positive_news": 6,
+    "negative_news": 0,
+    "neutral_news": 4,
+    "event_types": [
+      {
+        "type": "分红派息",
+        "polarity": "positive",
+        "count": 6,
+        "avg_confidence": 0.65
+      }
+    ],
+    "evidence": [
+      {
+        "type": "分红派息",
+        "polarity": "positive",
+        "confidence": 0.65,
+        "evidence": "2026年中期权益分派，以总股本12.5亿股为基数，每股派发现金红利25.6元(含税)，共计派发现金红利320.02亿元。股权登记日为2026年12月17日，除权(息)日及现金红利发放日为2026年12月18",
+        "evidence_source": "clean_content",
+        "title": "贵州茅台：2026年中期每股派现25.6元 股权登记日为12月17日",
+        "url": "https://finance.eastmoney.com/a/202612113953529991.html",
+        "published_at": "2026-12-11 17:06"
+      },
+      {
+        "type": "分红派息",
+        "polarity": "positive",
+        "confidence": 0.65,
+        "evidence": "10派256元！600519，分红320亿元，下周四登记！",
+        "evidence_source": "title",
+        "title": "10派256元！600519，分红320亿元，下周四登记！",
+        "url": "https://finance.eastmoney.com/a/202612113953596480.html",
+        "published_at": "2026-12-11 18:07"
+      },
+      {
+        "type": "分红派息",
+        "polarity": "positive",
+        "confidence": 0.65,
+        "evidence": "每股25.60元，总额320.02亿元！贵州茅台中期分红创三年新高",
+        "evidence_source": "title",
+        "title": "每股25.60元，总额320.02亿元！贵州茅台中期分红创三年新高",
+        "url": "https://finance.eastmoney.com/a/202612113953707615.html",
+        "published_at": "2026-12-11 20:09"
+      },
+      {
+        "type": "分红派息",
+        "polarity": "positive",
+        "confidence": 0.65,
+        "evidence": "晶华微可能被实施重大违法强制退市；贵州茅台中期分红320.02亿元丨公告精选",
+        "evidence_source": "title",
+        "title": "晶华微可能被实施重大违法强制退市；贵州茅台中期分红320.02亿元丨公告精选",
+        "url": "https://finance.eastmoney.com/a/202612113953910754.html",
+        "published_at": "2026-12-11 23:27"
+      },
+      {
+        "type": "分红派息",
+        "polarity": "positive",
+        "confidence": 0.65,
+        "evidence": "贵州茅台中期分红超320亿元创三年新高，每10股派发现金红利256元",
+        "evidence_source": "title",
+        "title": "贵州茅台中期分红超320亿元创三年新高，每10股派发现金红利256元",
+        "url": "https://finance.eastmoney.com/a/202612123954210572.html",
+        "published_at": "2026-12-12 14:22"
+      },
+      {
+        "type": "分红派息",
+        "polarity": "positive",
+        "confidence": 0.65,
+        "evidence": "每股现金红利25.60元！红利质量（931468.CSI）新晋成分股贵州茅台（600519.SH）发布2026年中期权益分派实施公告！",
+        "evidence_source": "title",
+        "title": "每股现金红利25.60元！红利质量（931468.CSI）新晋成分股贵州茅台（600519.SH）发布2026年中期权益分派实施公告！",
+        "url": "https://stock.eastmoney.com/a/202612143954598679.html",
+        "published_at": "2026-12-14 11:55"
+      }
+    ],
+    "top_items": [
+      {
+        "title": "贵州茅台中期分红超320亿元创三年新高，每10股派发现金红利256元",
+        "published_at": "2026-12-12 14:22",
+        "source": "新闻",
+        "url": "https://finance.eastmoney.com/a/202612123954210572.html",
+        "sentiment_score": 0.8832,
+        "sentiment_label": "bullish",
+        "weight": 0.4204,
+        "events": [
+          "分红派息"
+        ]
+      },
+      {
+        "title": "每股现金红利25.60元！红利质量（931468.CSI）新晋成分股贵州茅台（600519.SH）发布2026年中期权益分派实施公告！",
+        "published_at": "2026-12-14 11:55",
+        "source": "新闻",
+        "url": "https://stock.eastmoney.com/a/202612143954598679.html",
+        "sentiment_score": 0.4084,
+        "sentiment_label": "bullish",
+        "weight": 0.8116,
+        "events": [
+          "分红派息"
+        ]
+      },
+      {
+        "title": "10派256元！600519，分红320亿元，下周四登记！",
+        "published_at": "2026-12-11 18:07",
+        "source": "新闻",
+        "url": "https://finance.eastmoney.com/a/202612113953596480.html",
+        "sentiment_score": 0.7913,
+        "sentiment_label": "bullish",
+        "weight": 0.3138,
+        "events": [
+          "分红派息"
+        ]
+      },
+      {
+        "title": "贵州茅台：2026年中期每股派现25.6元 股权登记日为12月17日",
+        "published_at": "2026-12-11 17:06",
+        "source": "新闻",
+        "url": "https://finance.eastmoney.com/a/202612113953529991.html",
+        "sentiment_score": 0.6668,
+        "sentiment_label": "bullish",
+        "weight": 0.3092,
+        "events": [
+          "分红派息"
+        ]
+      },
+      {
+        "title": "每股25.60元，总额320.02亿元！贵州茅台中期分红创三年新高",
+        "published_at": "2026-12-11 20:09",
+        "source": "新闻",
+        "url": "https://finance.eastmoney.com/a/202612113953707615.html",
+        "sentiment_score": 0.5623,
+        "sentiment_label": "bullish",
+        "weight": 0.3232,
+        "events": [
+          "分红派息"
+        ]
+      },
+      {
+        "title": "晶华微可能被实施重大违法强制退市；贵州茅台中期分红320.02亿元丨公告精选",
+        "published_at": "2026-12-11 23:27",
+        "source": "新闻",
+        "url": "https://finance.eastmoney.com/a/202612113953910754.html",
+        "sentiment_score": 0.209,
+        "sentiment_label": "bullish",
+        "weight": 0.3389,
+        "events": [
+          "分红派息"
+        ]
+      },
+      {
+        "title": "深沪北百元股数量达148只，电子行业占比最高",
+        "published_at": "2026-12-14 16:54",
+        "source": "新闻",
+        "url": "https://finance.eastmoney.com/a/202612143954736016.html",
+        "sentiment_score": 0.0,
+        "sentiment_label": "neutral",
+        "weight": 0.7268,
+        "events": []
+      },
+      {
+        "title": "10股受融资客青睐，净买入超亿元",
+        "published_at": "2026-12-14 09:31",
+        "source": "新闻",
+        "url": "https://finance.eastmoney.com/a/202612143954484667.html",
+        "sentiment_score": 0.0,
+        "sentiment_label": "neutral",
+        "weight": 0.6533,
+        "events": []
+      }
+    ],
+    "news_days": [
+      "2026-12-11",
+      "2026-12-12",
+      "2026-12-14"
+    ],
+    "half_life_hours": 48.0,
+    "as_of": "2026-12-15 15:00",
+    "note": "情绪分来自既有规则词典/事件模板；本条只做时间衰减、来源与相关性加权，不改变每条新闻的原始极性。"
+  },
+  "market_features": {
+    "method": "daily-technical-composite-v1",
+    "as_of": "2026-12-15",
+    "bars_used": 127,
+    "close": 1525.0,
+    "returns": {
+      "1d": -0.009612,
+      "3d": -0.000341,
+      "5d": 0.015313,
+      "10d": 0.029668,
+      "20d": 0.046169
+    },
+    "ma5": 1531.0639999999999,
+    "ma10": 1516.998,
+    "ma20": 1491.018,
+    "ma60": 1388.9036666666666,
+    "ma_gap_5_20": 0.026858,
+    "ma_gap_20_60": 0.073522,
+    "macd_dif": 32.56091868702015,
+    "macd_dea": 32.190306779776066,
+    "macd_hist": 0.7412238144881655,
+    "macd_hist_pct": 0.0486,
+    "rsi14": 62.235721510793475,
+    "boll_mid": 1491.018,
+    "boll_upper": 1553.7124937295134,
+    "boll_lower": 1428.3235062704866,
+    "boll_position": 0.7710126358672784,
+    "volume": 3688737.0,
+    "volume_ma20": 4150837.5,
+    "volume_ratio_20": 0.8887,
+    "volatility_20": 0.012769,
+    "max_drawdown_20": -0.031466,
+    "base_rate_up": 0.547619,
+    "return_days": 126,
+    "drivers": [
+      {
+        "factor": "trend_short",
+        "label": "短期趋势（MA5/MA20）",
+        "value": 0.026858,
+        "signal": 0.5372,
+        "tone": "positive",
+        "description": "MA5 比 MA20 高 2.69%"
+      },
+      {
+        "factor": "trend_long",
+        "label": "中期趋势（MA20/MA60）",
+        "value": 0.073522,
+        "signal": 1.0,
+        "tone": "positive",
+        "description": "MA20 比 MA60 高 7.35%"
+      },
+      {
+        "factor": "momentum",
+        "label": "20 日动量",
+        "value": 0.046169,
+        "signal": 0.4617,
+        "tone": "positive",
+        "description": "近 20 个交易日累计上涨 4.62%"
+      },
+      {
+        "factor": "macd",
+        "label": "MACD 柱值",
+        "value": 0.048605,
+        "signal": 0.1944,
+        "tone": "positive",
+        "description": "MACD 柱值 0.7412，占收盘价 +0.05%"
+      },
+      {
+        "factor": "rsi",
+        "label": "RSI14 动量位置",
+        "value": 62.235722,
+        "signal": 0.4894,
+        "tone": "positive",
+        "description": "RSI14=62.24（>50 偏强，<50 偏弱，≥70 超买，≤30 超卖）"
+      },
+      {
+        "factor": "volume",
+        "label": "量价配合",
+        "value": 0.888673,
+        "signal": -0.0668,
+        "tone": "negative",
+        "description": "当日成交量是 20 日均量的 0.89 倍；近 5 日上涨 1.53%"
+      }
+    ],
+    "score": 0.4447,
+    "bias": "偏强",
+    "risk_flags": []
+  },
+  "fusion": {
+    "method": "transparent-logistic-fusion-v1",
+    "horizon": "下一交易日",
+    "score": 0.3976,
+    "probability_up": 0.7123,
+    "probability_down": 0.2877,
+    "base_rate_up": 0.5476,
+    "direction": "偏多",
+    "confidence_value": 0.873,
+    "confidence_label": "高",
+    "label": "同向偏多",
+    "scenario": "技术面偏强，新闻情绪偏多，两者同向共振；需继续观察量能与事件兑现。",
+    "news_label": "bullish",
+    "market_bias": "偏强",
+    "kit_bias": null,
+    "kit_used": false,
+    "weights": {
+      "text": 0.35,
+      "market": 0.65,
+      "kit": 0.0
+    },
+    "contributions": [
+      {
+        "factor": "text",
+        "label": "场外文本（加权情绪 × 置信度）",
+        "weight": 0.35,
+        "value": 0.3099,
+        "contribution": 0.1085,
+        "available": true
+      },
+      {
+        "factor": "market",
+        "label": "场内盘面（技术综合）",
+        "weight": 0.65,
+        "value": 0.4447,
+        "contribution": 0.2891,
+        "available": true
+      },
+      {
+        "factor": "kit",
+        "label": "KiT 多路径（仅对齐时）",
+        "weight": 0.0,
+        "value": 0.0,
+        "contribution": 0.0,
+        "available": false
+      }
+    ],
+    "text_effective_score": 0.3099,
+    "market_score": 0.4447,
+    "kit_score": null,
+    "agreement": 0.9326,
+    "formula": "text_effective = text_score × text_confidence；fusion_score = Σ(weight_i × score_i)；probability_up = sigmoid(logit(base_rate) + 1.8 × fusion_score)",
+    "note": "权重为先验设定：文本噪声大、样本稀疏且日期粒度较粗，权重低于连续可得的盘面数据；KiT 只在 symbol/period/decision_time 同时对及时才加入。概率是模型输出，不是收益保证。"
+  },
+  "kit": {
+    "available": false,
+    "used_in_conclusion": false,
+    "reason": "当前标的没有可对齐的实时/样本外 KiT 结果；页面中的 KiT 固定案例（300260.SZ / 2026-01-26 15:00）只作为模型基线演示，未参与本报告的联合判断。",
+    "reference_case": {
+      "case_id": "300260.SZ_30m_20260126",
+      "symbol": "300260.SZ",
+      "period": "30m",
+      "decision_time": "2026-01-26 15:00",
+      "anchor_close": 325.648082,
+      "in_sample": true,
+      "training_cutoff": "2026-03-09",
+      "k_paths": 16,
+      "horizon_bars": 40,
+      "steps": 32,
+      "model": "KiT-L 284M",
+      "checkpoint": "ckpt/step_market_284M_train260410/step_market_284M_train260410.pt",
+      "metrics": {
+        "path_count": 16,
+        "horizon_bars": 40,
+        "mean_return": -0.0695451,
+        "median_return": -0.07490222,
+        "up_path_share": 0.0625,
+        "return_q05": -0.10552171,
+        "return_q95": -0.01087048,
+        "return_std": 0.03129017,
+        "price_q05": 291.285141,
+        "price_q95": 322.108131,
+        "terminal_price_mean": 303.000853,
+        "terminal_price_median": 301.256317,
+        "within_path_volatility": 0.00996767
+      },
+      "labels": {
+        "fixed_case": true,
+        "precomputed": true,
+        "realtime": false,
+        "stage3_final": false
+      },
+      "notice": "固定历史案例 / 预计算 / 非实时 / 非阶段三最终版；仅用于课程演示，不构成投资建议。 注意：锚点早于该 checkpoint 的训练截止日 2026-03-09，属于训练区间内案例，不能用于评估样本外预测能力。",
+      "data_repository": "https://huggingface.co/datasets/Lucifer744/KiT_data_demo",
+      "dataset_commit": "61cd25711f3d519778b2b73fb86baccf71aa42e3",
+      "computed_on": "server RTX 2080 Ti GPU (CUDA 12.1, PyTorch 2.5.1+cu121)",
+      "generated_at": "2026-12-15 15:55:19"
+    }
+  },
+  "causal_graph": {
+    "method": "event-study-abnormal-return-v1",
+    "benchmark": {
+      "symbol": "SH000300",
+      "name": "沪深300",
+      "available": true,
+      "source": "sina"
+    },
+    "note": "异常收益 = 个股当日涨跌幅 − 基准当日涨跌幅；15:00 后或非交易日发布的消息映射到下一个交易日。该结果只表示事件与盘面异动的同期关联，不能证明因果；窗口内可能有其他未观测因素。",
+    "threshold_percent": 1.0,
+    "events": [
+      {
+        "id": "event-0",
+        "title": "贵州茅台：2026年中期每股派现25.6元 股权登记日为12月17日",
+        "url": "https://finance.eastmoney.com/a/202612113953529991.html",
+        "published_at": "2026-12-11 17:06",
+        "effective_date": "2026-12-14",
+        "sentiment_label": "bullish",
+        "sentiment_score": 0.666823,
+        "event_types": [
+          "分红派息"
+        ],
+        "stock_return_percent": -0.1427,
+        "benchmark_return_percent": 0.2131,
+        "abnormal_return_percent": -0.3558,
+        "car01_percent": -1.1437,
+        "volume_ratio_20": 0.6666,
+        "association": "无显著异动",
+        "significant": false
+      },
+      {
+        "id": "event-1",
+        "title": "深沪北百元股数量达148只，科创板股票占49.32%",
+        "url": "https://finance.eastmoney.com/a/202612113953587555.html",
+        "published_at": "2026-12-11 17:42",
+        "effective_date": "2026-12-14",
+        "sentiment_label": "neutral",
+        "sentiment_score": 0.0,
+        "event_types": [
+          "未分类"
+        ],
+        "stock_return_percent": -0.1427,
+        "benchmark_return_percent": 0.2131,
+        "abnormal_return_percent": -0.3558,
+        "car01_percent": -1.1437,
+        "volume_ratio_20": 0.6666,
+        "association": "无显著异动",
+        "significant": false
+      },
+      {
+        "id": "event-2",
+        "title": "10派256元！600519，分红320亿元，下周四登记！",
+        "url": "https://finance.eastmoney.com/a/202612113953596480.html",
+        "published_at": "2026-12-11 18:07",
+        "effective_date": "2026-12-14",
+        "sentiment_label": "bullish",
+        "sentiment_score": 0.791338,
+        "event_types": [
+          "分红派息"
+        ],
+        "stock_return_percent": -0.1427,
+        "benchmark_return_percent": 0.2131,
+        "abnormal_return_percent": -0.3558,
+        "car01_percent": -1.1437,
+        "volume_ratio_20": 0.6666,
+        "association": "无显著异动",
+        "significant": false
+      },
+      {
+        "id": "event-3",
+        "title": "每股25.60元，总额320.02亿元！贵州茅台中期分红创三年新高",
+        "url": "https://finance.eastmoney.com/a/202612113953707615.html",
+        "published_at": "2026-12-11 20:09",
+        "effective_date": "2026-12-14",
+        "sentiment_label": "bullish",
+        "sentiment_score": 0.562341,
+        "event_types": [
+          "分红派息"
+        ],
+        "stock_return_percent": -0.1427,
+        "benchmark_return_percent": 0.2131,
+        "abnormal_return_percent": -0.3558,
+        "car01_percent": -1.1437,
+        "volume_ratio_20": 0.6666,
+        "association": "无显著异动",
+        "significant": false
+      },
+      {
+        "id": "event-4",
+        "title": "晶华微可能被实施重大违法强制退市；贵州茅台中期分红320.02亿元丨公告精选",
+        "url": "https://finance.eastmoney.com/a/202612113953910754.html",
+        "published_at": "2026-12-11 23:27",
+        "effective_date": "2026-12-14",
+        "sentiment_label": "bullish",
+        "sentiment_score": 0.209,
+        "event_types": [
+          "分红派息"
+        ],
+        "stock_return_percent": -0.1427,
+        "benchmark_return_percent": 0.2131,
+        "abnormal_return_percent": -0.3558,
+        "car01_percent": -1.1437,
+        "volume_ratio_20": 0.6666,
+        "association": "无显著异动",
+        "significant": false
+      },
+      {
+        "id": "event-5",
+        "title": "贵州茅台2026年中期权益分派实施公告",
+        "url": "https://static.cninfo.com.cn/finalpage/2026-12-12/1225720858.PDF",
+        "published_at": "2026-12-12 00:00",
+        "effective_date": "2026-12-14",
+        "sentiment_label": "neutral",
+        "sentiment_score": 0.0,
+        "event_types": [
+          "未分类"
+        ],
+        "stock_return_percent": -0.1427,
+        "benchmark_return_percent": 0.2131,
+        "abnormal_return_percent": -0.3558,
+        "car01_percent": -1.1437,
+        "volume_ratio_20": 0.6666,
+        "association": "无显著异动",
+        "significant": false
+      },
+      {
+        "id": "event-6",
+        "title": "贵州茅台中期分红超320亿元创三年新高，每10股派发现金红利256元",
+        "url": "https://finance.eastmoney.com/a/202612123954210572.html",
+        "published_at": "2026-12-12 14:22",
+        "effective_date": "2026-12-14",
+        "sentiment_label": "bullish",
+        "sentiment_score": 0.883171,
+        "event_types": [
+          "分红派息"
+        ],
+        "stock_return_percent": -0.1427,
+        "benchmark_return_percent": 0.2131,
+        "abnormal_return_percent": -0.3558,
+        "car01_percent": -1.1437,
+        "volume_ratio_20": 0.6666,
+        "association": "无显著异动",
+        "significant": false
+      },
+      {
+        "id": "event-7",
+        "title": "10股受融资客青睐，净买入超亿元",
+        "url": "https://finance.eastmoney.com/a/202612143954484667.html",
+        "published_at": "2026-12-14 09:31",
+        "effective_date": "2026-12-14",
+        "sentiment_label": "neutral",
+        "sentiment_score": 0.0,
+        "event_types": [
+          "未分类"
+        ],
+        "stock_return_percent": -0.1427,
+        "benchmark_return_percent": 0.2131,
+        "abnormal_return_percent": -0.3558,
+        "car01_percent": -1.1437,
+        "volume_ratio_20": 0.6666,
+        "association": "无显著异动",
+        "significant": false
+      },
+      {
+        "id": "event-8",
+        "title": "每股现金红利25.60元！红利质量（931468.CSI）新晋成分股贵州茅台（600519.SH）发布2026年中期权益分派实施公告！",
+        "url": "https://stock.eastmoney.com/a/202612143954598679.html",
+        "published_at": "2026-12-14 11:55",
+        "effective_date": "2026-12-14",
+        "sentiment_label": "bullish",
+        "sentiment_score": 0.40845,
+        "event_types": [
+          "分红派息"
+        ],
+        "stock_return_percent": -0.1427,
+        "benchmark_return_percent": 0.2131,
+        "abnormal_return_percent": -0.3558,
+        "car01_percent": -1.1437,
+        "volume_ratio_20": 0.6666,
+        "association": "无显著异动",
+        "significant": false
+      },
+      {
+        "id": "event-9",
+        "title": "深沪北百元股数量达148只，电子行业占比最高",
+        "url": "https://finance.eastmoney.com/a/202612143954736016.html",
+        "published_at": "2026-12-14 16:54",
+        "effective_date": "2026-12-15",
+        "sentiment_label": "neutral",
+        "sentiment_score": 0.0,
+        "event_types": [
+          "未分类"
+        ],
+        "stock_return_percent": -0.9612,
+        "benchmark_return_percent": -0.1733,
+        "abnormal_return_percent": -0.7879,
+        "car01_percent": -0.7879,
+        "volume_ratio_20": 0.8887,
+        "association": "无显著异动",
+        "significant": false
+      }
+    ],
+    "graph": {
+      "nodes": [
+        {
+          "id": "event-0",
+          "type": "event",
+          "label": "贵州茅台：2026年中期每股派现25.6元 股权登记日为1…",
+          "time": "2026-12-11 17:06",
+          "effective_date": "2026-12-14",
+          "sentiment_label": "bullish",
+          "sentiment_score": 0.666823,
+          "event_types": [
+            "分红派息"
+          ],
+          "abnormal_return_percent": -0.3558,
+          "association": "无显著异动"
+        },
+        {
+          "id": "event-1",
+          "type": "event",
+          "label": "深沪北百元股数量达148只，科创板股票占49.32%",
+          "time": "2026-12-11 17:42",
+          "effective_date": "2026-12-14",
+          "sentiment_label": "neutral",
+          "sentiment_score": 0.0,
+          "event_types": [
+            "未分类"
+          ],
+          "abnormal_return_percent": -0.3558,
+          "association": "无显著异动"
+        },
+        {
+          "id": "event-2",
+          "type": "event",
+          "label": "10派256元！600519，分红320亿元，下周四登记！",
+          "time": "2026-12-11 18:07",
+          "effective_date": "2026-12-14",
+          "sentiment_label": "bullish",
+          "sentiment_score": 0.791338,
+          "event_types": [
+            "分红派息"
+          ],
+          "abnormal_return_percent": -0.3558,
+          "association": "无显著异动"
+        },
+        {
+          "id": "event-3",
+          "type": "event",
+          "label": "每股25.60元，总额320.02亿元！贵州茅台中期分红创…",
+          "time": "2026-12-11 20:09",
+          "effective_date": "2026-12-14",
+          "sentiment_label": "bullish",
+          "sentiment_score": 0.562341,
+          "event_types": [
+            "分红派息"
+          ],
+          "abnormal_return_percent": -0.3558,
+          "association": "无显著异动"
+        },
+        {
+          "id": "event-4",
+          "type": "event",
+          "label": "晶华微可能被实施重大违法强制退市；贵州茅台中期分红320.…",
+          "time": "2026-12-11 23:27",
+          "effective_date": "2026-12-14",
+          "sentiment_label": "bullish",
+          "sentiment_score": 0.209,
+          "event_types": [
+            "分红派息"
+          ],
+          "abnormal_return_percent": -0.3558,
+          "association": "无显著异动"
+        },
+        {
+          "id": "event-5",
+          "type": "event",
+          "label": "贵州茅台2026年中期权益分派实施公告",
+          "time": "2026-12-12 00:00",
+          "effective_date": "2026-12-14",
+          "sentiment_label": "neutral",
+          "sentiment_score": 0.0,
+          "event_types": [
+            "未分类"
+          ],
+          "abnormal_return_percent": -0.3558,
+          "association": "无显著异动"
+        },
+        {
+          "id": "event-6",
+          "type": "event",
+          "label": "贵州茅台中期分红超320亿元创三年新高，每10股派发现金红…",
+          "time": "2026-12-12 14:22",
+          "effective_date": "2026-12-14",
+          "sentiment_label": "bullish",
+          "sentiment_score": 0.883171,
+          "event_types": [
+            "分红派息"
+          ],
+          "abnormal_return_percent": -0.3558,
+          "association": "无显著异动"
+        },
+        {
+          "id": "event-7",
+          "type": "event",
+          "label": "10股受融资客青睐，净买入超亿元",
+          "time": "2026-12-14 09:31",
+          "effective_date": "2026-12-14",
+          "sentiment_label": "neutral",
+          "sentiment_score": 0.0,
+          "event_types": [
+            "未分类"
+          ],
+          "abnormal_return_percent": -0.3558,
+          "association": "无显著异动"
+        },
+        {
+          "id": "event-8",
+          "type": "event",
+          "label": "每股现金红利25.60元！红利质量（931468.CSI）…",
+          "time": "2026-12-14 11:55",
+          "effective_date": "2026-12-14",
+          "sentiment_label": "bullish",
+          "sentiment_score": 0.40845,
+          "event_types": [
+            "分红派息"
+          ],
+          "abnormal_return_percent": -0.3558,
+          "association": "无显著异动"
+        },
+        {
+          "id": "event-9",
+          "type": "event",
+          "label": "深沪北百元股数量达148只，电子行业占比最高",
+          "time": "2026-12-14 16:54",
+          "effective_date": "2026-12-15",
+          "sentiment_label": "neutral",
+          "sentiment_score": 0.0,
+          "event_types": [
+            "未分类"
+          ],
+          "abnormal_return_percent": -0.7879,
+          "association": "无显著异动"
+        },
+        {
+          "id": "market-2026-12-14",
+          "type": "market",
+          "date": "2026-12-14",
+          "abnormal_return_percent": -0.3558,
+          "stock_return_percent": -0.1427,
+          "volume_ratio_20": 0.6666
+        },
+        {
+          "id": "market-2026-12-15",
+          "type": "market",
+          "date": "2026-12-15",
+          "abnormal_return_percent": -0.7879,
+          "stock_return_percent": -0.9612,
+          "volume_ratio_20": 0.8887
+        }
+      ],
+      "edges": [
+        {
+          "source": "event-0",
+          "target": "market-2026-12-14",
+          "association": "无显著异动",
+          "same_direction": false,
+          "weight": 0.3558
+        },
+        {
+          "source": "event-1",
+          "target": "market-2026-12-14",
+          "association": "无显著异动",
+          "same_direction": false,
+          "weight": 0.3558
+        },
+        {
+          "source": "event-2",
+          "target": "market-2026-12-14",
+          "association": "无显著异动",
+          "same_direction": false,
+          "weight": 0.3558
+        },
+        {
+          "source": "event-3",
+          "target": "market-2026-12-14",
+          "association": "无显著异动",
+          "same_direction": false,
+          "weight": 0.3558
+        },
+        {
+          "source": "event-4",
+          "target": "market-2026-12-14",
+          "association": "无显著异动",
+          "same_direction": false,
+          "weight": 0.3558
+        },
+        {
+          "source": "event-5",
+          "target": "market-2026-12-14",
+          "association": "无显著异动",
+          "same_direction": false,
+          "weight": 0.3558
+        },
+        {
+          "source": "event-6",
+          "target": "market-2026-12-14",
+          "association": "无显著异动",
+          "same_direction": false,
+          "weight": 0.3558
+        },
+        {
+          "source": "event-7",
+          "target": "market-2026-12-14",
+          "association": "无显著异动",
+          "same_direction": false,
+          "weight": 0.3558
+        },
+        {
+          "source": "event-8",
+          "target": "market-2026-12-14",
+          "association": "无显著异动",
+          "same_direction": false,
+          "weight": 0.3558
+        },
+        {
+          "source": "event-9",
+          "target": "market-2026-12-15",
+          "association": "无显著异动",
+          "same_direction": false,
+          "weight": 0.7879
+        }
+      ],
+      "event_count": 10,
+      "market_node_count": 2,
+      "max_events": 10
+    },
+    "event_impact": [
+      {
+        "type": "分红派息",
+        "count": 6,
+        "mean_abnormal_return_percent": -0.3558,
+        "mean_car01_percent": -1.1437,
+        "same_direction_ratio": 0.0,
+        "significant_count": 0
+      },
+      {
+        "type": "未分类",
+        "count": 4,
+        "mean_abnormal_return_percent": -0.4638,
+        "mean_car01_percent": -1.0547,
+        "same_direction_ratio": 0.0,
+        "significant_count": 0
+      }
+    ],
+    "summary": {
+      "event_count": 10,
+      "significant_count": 0,
+      "same_direction_count": 0,
+      "opposite_direction_count": 0,
+      "mean_abs_abnormal_return_percent": 0.399
+    }
+  },
+  "ml": {
+    "available": true,
+    "method": "logistic-regression-pure-python-v1",
+    "feature_columns": {
+      "market": [
+        "ret1",
+        "ret5",
+        "ret20",
+        "ma_gap_5_20",
+        "macd_hist_pct",
+        "rsi_centered",
+        "volume_ratio_minus1",
+        "volatility_20"
+      ],
+      "text": [
+        "text_score_5d",
+        "text_news_5d",
+        "text_event_balance_5d"
+      ]
+    },
+    "training": {
+      "samples": 92,
+      "start": "2026-07-30",
+      "end": "2026-12-14",
+      "prediction_date": "2026-12-15",
+      "min_train": 40,
+      "step": 5
+    },
+    "walk_forward": {
+      "market_only": {
+        "samples": 52,
+        "accuracy": 0.4038,
+        "auc": 0.484,
+        "brier": 0.2936,
+        "predicted_up_rate": 0.4615
+      },
+      "text_market": {
+        "samples": 52,
+        "accuracy": 0.4231,
+        "auc": 0.4521,
+        "brier": 0.3156,
+        "predicted_up_rate": 0.4808
+      },
+      "baseline_up_rate": 0.5543,
+      "majority_accuracy": 0.5543
+    },
+    "prediction": {
+      "date": "2026-12-15",
+      "market_only_probability_up": 0.7184,
+      "text_market_probability_up": 0.0767
+    },
+    "coefficients": {
+      "market_only": [
+        {
+          "feature": "ret1",
+          "coefficient": -0.5591
+        },
+        {
+          "feature": "ret5",
+          "coefficient": -0.1825
+        },
+        {
+          "feature": "ret20",
+          "coefficient": -0.1561
+        },
+        {
+          "feature": "ma_gap_5_20",
+          "coefficient": 0.5083
+        },
+        {
+          "feature": "macd_hist_pct",
+          "coefficient": -0.3441
+        },
+        {
+          "feature": "rsi_centered",
+          "coefficient": 0.181
+        },
+        {
+          "feature": "volume_ratio_minus1",
+          "coefficient": 0.5659
+        },
+        {
+          "feature": "volatility_20",
+          "coefficient": -0.0804
+        }
+      ],
+      "text_market": [
+        {
+          "feature": "ret1",
+          "coefficient": -0.5605
+        },
+        {
+          "feature": "ret5",
+          "coefficient": -0.2125
+        },
+        {
+          "feature": "ret20",
+          "coefficient": -0.1677
+        },
+        {
+          "feature": "ma_gap_5_20",
+          "coefficient": 0.4823
+        },
+        {
+          "feature": "macd_hist_pct",
+          "coefficient": -0.3079
+        },
+        {
+          "feature": "rsi_centered",
+          "coefficient": 0.217
+        },
+        {
+          "feature": "volume_ratio_minus1",
+          "coefficient": 0.5296
+        },
+        {
+          "feature": "volatility_20",
+          "coefficient": -0.1014
+        },
+        {
+          "feature": "text_score_5d",
+          "coefficient": -0.0083
+        },
+        {
+          "feature": "text_news_5d",
+          "coefficient": 0.1453
+        },
+        {
+          "feature": "text_event_balance_5d",
+          "coefficient": -0.422
+        }
+      ]
+    },
+    "text_coverage": 0.2391,
+    "usable": false,
+    "usable_rule": "滚动 AUC ≥ 0.55 且准确率不低于多数类基线才视为可用于方向对照",
+    "note": "滚动评估使用扩展窗口（只用当日之前样本训练），指标只代表这只股票在当前可见历史内的表现；样本量小、新闻稀疏，不能当作泛化准确率或投资依据。 滚动 AUC/准确率未超过“随机/多数类”基线，本模型不参与方向结论，仅作方法链路对照。"
+  },
+  "llm": {
+    "configured": false,
+    "used": false,
+    "model": null
+  },
+  "risks": [
+    "新闻情绪来自规则词典/事件模板，可能误读反讽、否定和长文本语境。",
+    "技术指标描述现状，不是未来价格预测。",
+    "KiT 固定案例未与当前标的/决策时刻对齐，本报告没有把 KiT 指标混入结论。",
+    "公开网页行情可能延迟、限流或失败，失败时页面会显示模拟回退标识。",
+    "文本/盘面权重为先验设定，未在本报告中重新优化；不同市场状态下最优权重可能变化。",
+    "ML 对照模型训练样本有限、新闻覆盖率低，滚动指标波动大，不能当作泛化准确率。",
+    "事件研究只度量事件与同期异常收益的关联，不能证明因果，也无法排除其他未观测因素。"
+  ],
+  "limitations": [
+    "单只股票、本地可见的近 6 个月日线；未做跨股票面板或行业中性化。",
+    "文本特征只覆盖已入库新闻/公告；未抓取的报道不会出现在样本和情绪指数里。",
+    "日线为不复权数据；分红、送转等除权日可能带来价格跳变，需结合公告阅读。",
+    "停牌、涨跌停、盘后固定价格交易与财报披露精确时点未单独建模。",
+    "LLM 默认关闭；只有配置密钥时启用，且 LLM 输出只用于辩论文本，不改变系统计算的数字。"
+  ],
+  "disclaimer": "本报告为课程项目自动生成，不构成投资建议；行情来自公开网页接口，文本情绪为规则基线，ML 对照模型样本有限，事件研究只反映同期关联而非因果。",
+  "debate": {
+    "method": "evidence-debate-v1",
+    "llm_used": false,
+    "llm_model": null,
+    "llm_note": "未配置 LLM_API_KEY（或未启用 LLM），本辩论由确定性证据规则生成；配置 OpenAI 兼容接口后会自动调用并由本地校验兜底。",
+    "bull": {
+      "role": "多头分析师",
+      "stance": "尽可能找出支持上涨的可追溯证据",
+      "points": [
+        {
+          "claim": "场外事件：分红派息（贵州茅台：2026年中期每股派现25.6元 股权登记日为12月17日）",
+          "evidence": "原文证据：2026年中期权益分派，以总股本12.5亿股为基数，每股派发现金红利25.6元(含税)，共计派发现金红利320.02亿元。股权登记日为2026年12月17日，除权(息)日及现金红利发放日为2026年12月18（2026-12-11 17:06）"
+        },
+        {
+          "claim": "场外事件：分红派息（10派256元！600519，分红320亿元，下周四登记！）",
+          "evidence": "原文证据：10派256元！600519，分红320亿元，下周四登记！（2026-12-11 18:07）"
+        },
+        {
+          "claim": "文本情绪偏多：加权指数 +0.31",
+          "evidence": "样本 10 条，偏多 6 / 偏空 0；文本置信度 1.00，利好事件 6 / 利空事件 0。"
+        },
+        {
+          "claim": "盘面信号：短期趋势（MA5/MA20）偏强",
+          "evidence": "MA5 比 MA20 高 2.69%（信号 +0.54）"
+        }
+      ]
+    },
+    "bear": {
+      "role": "空头分析师",
+      "stance": "尽可能找出支持下跌或需要警惕的证据",
+      "points": [
+        {
+          "claim": "盘面压力：量价配合偏弱",
+          "evidence": "当日成交量是 20 日均量的 0.89 倍；近 5 日上涨 1.53%（信号 -0.07）"
+        }
+      ]
+    },
+    "referee": {
+      "role": "裁判 / 风控",
+      "verdict": "同向偏多；方向 偏多，下一交易日上涨概率 71.2%（历史上涨基准 54.8%），融合置信度 87%。",
+      "reason": "文本侧加权情绪 +0.31（样本 10 条，置信度 1.00），盘面侧综合 +0.44（偏强），文本与盘面同向。主结论使用预先设定权重的可解释融合；ML 仅作对照。",
+      "watch": [
+        "下一交易日能否守住 MA20（1491.02）并放量确认",
+        "窗口内事件的后续公告与兑现情况"
+      ]
+    }
+  },
+  "methodology": {
+    "text": "weighted-sentiment-event-v1",
+    "market": "daily-technical-composite-v1",
+    "fusion": "transparent-logistic-fusion-v1",
+    "causal": "event-study-abnormal-return-v1",
+    "ml": "logistic-regression-pure-python-v1",
+    "debate": "evidence-debate-v1"
+  },
+  "markdown": "# 贵州茅台（SH600519）场内外综合分析报告\n\n- 系统自动生成时间：2026-12-23 14:18:20\n- 决策时刻（decision_time）：2026-12-15 15:00\n- 报告模式：历史回看（decision_time 截断）\n- 融合口径：日线盘面 + 回看窗口场外文本 + 对齐 KiT（如有）；预测期限：下一交易日\n- 行情周期 / 范围：1d / 3M\n- 行情数据源：sina（日线来源 sina，is_mock=False）；新闻来源：ashare-intel\n- 基准：沪深300（sina）\n- 方法版本：fusion-v1；本报告为课程项目自动生成，不构成投资建议；行情来自公开网页接口，文本情绪为规则基线，ML 对照模型样本有限，事件研究只反映同期关联而非因果。\n\n## 1. 一页结论\n\n- **融合结论：同向偏多**；下一交易日上涨概率 **71.2%**（该股历史上涨基准 54.8%），方向 偏多，融合置信度 高（0.87）。\n- 场外文本：加权情绪指数 +0.31（偏多，样本 10 条，文本置信度 1.00）；偏多 6 / 偏空 0 / 中性 4，利好事件 6 / 利空事件 0。\n- 场内盘面：收盘 1525.00（2026-12-15），1/5/20 日 -0.96% / +1.53% / +4.62%；技术综合 +0.44（偏强）。\n- 多空裁判：同向偏多；方向 偏多，下一交易日上涨概率 71.2%（历史上涨基准 54.8%），融合置信度 87%。\n- 关键提醒：技术面偏强，新闻情绪偏多，两者同向共振；需继续观察量能与事件兑现。\n- 辩论生成方式：evidence-debate-v1（LLM 已使用=False）。\n\n## 2. 时间对齐与数据口径\n\n- 决策时刻：2026-12-15 15:00；新闻只取 2026-12-11 15:00 至 2026-12-15 15:00 之间、且 ≤ decision_time 的记录。\n- 新闻/公告共 60 条：纳入 10 条，剔除 50 条（窗口外仅作背景，或晚于决策时刻用于防未来）。\n- 日线使用 127 根，最后一根为 2026-12-15；价格与指标只用已完成的日 K。\n- 对齐规则：\n  - 新闻只使用 published_at ≤ decision_time 的记录；更早的只作背景，更晚的剔除。\n  - 交易日 15:00 前（含 15:00）发布的消息对应当日盘面；15:00 后或非交易日发布的消息对应下一个交易日。\n  - 日 K 在决策时刻 15:00 前视为未完成，不进入当日特征。\n  - ML 标签只使用 decision_time 之前已知的下一交易日收益，决策日样本不参与拟合。\n\n### 纳入结论的新闻/公告\n\n| 发布时间 | 对应交易日 | 来源 | 标题 | 情绪 | 事件 |\n| --- | --- | --- | --- | --- | --- |\n| 2026-12-11 17:06 | 2026-12-14 | 新闻 | [贵州茅台：2026年中期每股派现25.6元 股权登记日为12月17日](https://finance.eastmoney.com/a/202612113953529991.html) | 偏多 +0.67 | 分红派息 |\n| 2026-12-11 17:42 | 2026-12-14 | 新闻 | [深沪北百元股数量达148只，科创板股票占49.32%](https://finance.eastmoney.com/a/202612113953587555.html) | 中性 +0.00 | — |\n| 2026-12-11 18:07 | 2026-12-14 | 新闻 | [10派256元！600519，分红320亿元，下周四登记！](https://finance.eastmoney.com/a/202612113953596480.html) | 偏多 +0.79 | 分红派息 |\n| 2026-12-11 20:09 | 2026-12-14 | 新闻 | [每股25.60元，总额320.02亿元！贵州茅台中期分红创三年新高](https://finance.eastmoney.com/a/202612113953707615.html) | 偏多 +0.56 | 分红派息 |\n| 2026-12-11 23:27 | 2026-12-14 | 新闻 | [晶华微可能被实施重大违法强制退市；贵州茅台中期分红320.02亿元丨公告精选](https://finance.eastmoney.com/a/202612113953910754.html) | 偏多 +0.21 | 分红派息 |\n| 2026-12-12 00:00 | 2026-12-14 | 公告 | [贵州茅台2026年中期权益分派实施公告](https://static.cninfo.com.cn/finalpage/2026-12-12/1225720858.PDF) | 中性 +0.00 | — |\n| 2026-12-12 14:22 | 2026-12-14 | 新闻 | [贵州茅台中期分红超320亿元创三年新高，每10股派发现金红利256元](https://finance.eastmoney.com/a/202612123954210572.html) | 偏多 +0.88 | 分红派息 |\n| 2026-12-14 09:31 | 2026-12-14 | 新闻 | [10股受融资客青睐，净买入超亿元](https://finance.eastmoney.com/a/202612143954484667.html) | 中性 +0.00 | — |\n| 2026-12-14 11:55 | 2026-12-14 | 新闻 | [每股现金红利25.60元！红利质量（931468.CSI）新晋成分股贵州茅台（600519.SH）发布2026年中期权益分派实施公告！](https://stock.eastmoney.com/a/202612143954598679.html) | 偏多 +0.41 | 分红派息 |\n| 2026-12-14 16:54 | 2026-12-15 | 新闻 | [深沪北百元股数量达148只，电子行业占比最高](https://finance.eastmoney.com/a/202612143954736016.html) | 中性 +0.00 | — |\n\n### 被防未来规则剔除的新闻（示例）\n\n- 2026-12-15 17:02 · 深沪北百元股数量达150只，电子行业占比最高（晚于 decision_time（不纳入，防未来））\n- 2026-12-15 20:20 · 沪市中期分红已派发超6380亿元 还有超千亿红包“在路上”（晚于 decision_time（不纳入，防未来））\n\n## 3. 场外文本量化提取\n\n- 方法：weighted-sentiment-event-v1；每条新闻先沿用阶段二的规则情绪分/利好利空事件，再做时间衰减与来源加权。\n- 时间衰减：半衰期 48 小时，最近 24 小时权重约 0.71；公告权重 1.15，标题直接出现股票名称/代码的权重 1.2。\n- 文本置信度 = min(1, √(样本数/5))；样本 10 条 -> 置信度 1.00。\n- **加权情绪指数：+0.31（偏多）**；简单平均 +0.35，事件极性平衡 +1.00（范围 -1~+1）。\n- 说明：情绪分来自既有规则词典/事件模板；本条只做时间衰减、来源与相关性加权，不改变每条新闻的原始极性。\n\n| 事件类型 | 极性 | 次数 | 平均置信度 |\n| --- | --- | --- | --- |\n| 分红派息 | positive | 6 | 0.65 |\n\n### 原文证据（可追溯）\n\n- 贵州茅台：2026年中期每股派现25.6元 股权登记日为12月17日（2026-12-11 17:06，正文，分红派息 / positive，置信度 0.65）：2026年中期权益分派，以总股本12.5亿股为基数，每股派发现金红利25.6元(含税)，共计派发现金红利320.02亿元。股权登记日为2026年12月17日，除权(息)日及现金红利发放日为2026年12月18（https://finance.eastmoney.com/a/202612113953529991.html）\n- 10派256元！600519，分红320亿元，下周四登记！（2026-12-11 18:07，标题，分红派息 / positive，置信度 0.65）：10派256元！600519，分红320亿元，下周四登记！（https://finance.eastmoney.com/a/202612113953596480.html）\n- 每股25.60元，总额320.02亿元！贵州茅台中期分红创三年新高（2026-12-11 20:09，标题，分红派息 / positive，置信度 0.65）：每股25.60元，总额320.02亿元！贵州茅台中期分红创三年新高（https://finance.eastmoney.com/a/202612113953707615.html）\n- 晶华微可能被实施重大违法强制退市；贵州茅台中期分红320.02亿元丨公告精选（2026-12-11 23:27，标题，分红派息 / positive，置信度 0.65）：晶华微可能被实施重大违法强制退市；贵州茅台中期分红320.02亿元丨公告精选（https://finance.eastmoney.com/a/202612113953910754.html）\n- 贵州茅台中期分红超320亿元创三年新高，每10股派发现金红利256元（2026-12-12 14:22，标题，分红派息 / positive，置信度 0.65）：贵州茅台中期分红超320亿元创三年新高，每10股派发现金红利256元（https://finance.eastmoney.com/a/202612123954210572.html）\n- 每股现金红利25.60元！红利质量（931468.CSI）新晋成分股贵州茅台（600519.SH）发布2026年中期权益分派实施公告！（2026-12-14 11:55，标题，分红派息 / positive，置信度 0.65）：每股现金红利25.60元！红利质量（931468.CSI）新晋成分股贵州茅台（600519.SH）发布2026年中期权益分派实施公告！（https://stock.eastmoney.com/a/202612143954598679.html）\n\n## 4. 场内盘面特征\n\n- 收盘 1525.00（as_of 2026-12-15）；1/3/5/10/20 日收益 -0.96% / -0.03% / +1.53% / +2.97% / +4.62%。\n- MA5 / MA20 / MA60：1531.06 / 1491.02 / 1388.90；MA5/MA20 偏离 +2.69%，MA20/MA60 偏离 +7.35%。\n- MACD DIF/DEA/HIST：32.5609 / 32.1903 / 0.7412；RSI14=62.24。\n- 量比（当日量/20 日均量）=0.89；20 日波动率 1.28%；20 日最大回撤 -3.15%；BOLL 位置 0.77。\n- 历史上涨频率（近 126 个交易日）：54.8%。\n- **盘面技术综合：+0.44（偏强）**；该分数只描述已完成 K 线，不是预测。\n\n| 盘面因子 | 原始值 | 信号（-1~1） | 解读 |\n| --- | --- | --- | --- |\n| 短期趋势（MA5/MA20） | 0.0269 | +0.54 | MA5 比 MA20 高 2.69% |\n| 中期趋势（MA20/MA60） | 0.0735 | +1.00 | MA20 比 MA60 高 7.35% |\n| 20 日动量 | 0.0462 | +0.46 | 近 20 个交易日累计上涨 4.62% |\n| MACD 柱值 | 0.0486 | +0.19 | MACD 柱值 0.7412，占收盘价 +0.05% |\n| RSI14 动量位置 | 62.2357 | +0.49 | RSI14=62.24（>50 偏强，<50 偏弱，≥70 超买，≤30 超卖） |\n| 量价配合 | 0.8887 | -0.07 | 当日成交量是 20 日均量的 0.89 倍；近 5 日上涨 1.53% |\n\n## 5. 融合逻辑与涨跌概率\n\n### 5.1 公式\n\n```text\ntext_effective = text_score × text_confidence\nfusion_score   = Σ weight_i × score_i\nprobability_up = sigmoid(logit(base_rate) + 1.8 × fusion_score)\n```\n\n- text_score = +0.31（偏多）；text_confidence = 1.00；text_effective = +0.310。\n- market_score = +0.44（偏强）。\n- 历史基准上涨率 base_rate = 54.8%；融合分 fusion_score = +0.398。\n- KiT：当前标的没有可对齐的实时/样本外 KiT 结果；页面中的 KiT 固定案例（300260.SZ / 2026-01-26 15:00）只作为模型基线演示，未参与本报告的联合判断。\n\n| 融合因子 | 权重 | 量化值 | 贡献 |\n| --- | --- | --- | --- |\n| 场外文本（加权情绪 × 置信度） | 35% | +0.310 | +0.1085 |\n| 场内盘面（技术综合） | 65% | +0.445 | +0.2891 |\n| KiT 多路径（仅对齐时） | 0% | +0.000 | +0.0000 |\n\n- **概率结果：下一交易日上涨 71.2%，下跌/非上涨 28.8%；方向 偏多。**\n- 情景标签：同向偏多。技术面偏强，新闻情绪偏多，两者同向共振；需继续观察量能与事件兑现。\n\n### 5.2 为什么这样融合\n\n- 文本侧是场外信息，单条新闻噪声大、样本稀疏、时间粒度较粗，因此先乘文本置信度，再给较低权重；盘面侧是连续、同频且覆盖完整的同期数据，给较高权重。\n- 文本没有样本时，文本权重自动置零，只由盘面和已对齐的 KiT 决定；避免“没有新闻”被误当成“新闻中性”。\n- KiT 只有 symbol / period / decision_time 同时匹配时才参与；本次未对齐，权重为 0。\n- 情景标签沿用阶段三的规则矩阵（新闻情绪 × 盘面技术 / KiT），方向概率来自上述加权融合分；两者同时展示，便于看出“为什么是利好但盘面偏弱”。\n- 文本与盘面背离时，置信度会下降；概率是模型输出，不是收益保证。\n\n## 6. 机器学习融合对照（逻辑回归）\n\n- 方法：logistic-regression-pure-python-v1（标准化 + L2，批量梯度下降，固定迭代与确定性初始化）；滚动评估为扩展窗口，最少训练 40 条，每步 5 个交易日。\n- 训练样本：92 条，2026-07-30 至 2026-12-14；预测日 2026-12-15。\n- 特征：盘面 8 个 + 文本 3 个；文本特征为最近 5 个交易日的加权情绪、新闻数与事件极性平衡。\n- 滚动可用性：否（滚动 AUC ≥ 0.55 且准确率不低于多数类基线才视为可用于方向对照）。 **本模型不参与方向结论，下面概率仅作方法链路诊断。**\n\n| 对照模型 | 滚动样本 | 准确率 | AUC | Brier |\n| --- | --- | --- | --- | --- |\n| 仅盘面 | 52 | 0.40 | 0.48 | 0.29 |\n| 盘面 + 文本 | 52 | 0.42 | 0.45 | 0.32 |\n\n- 滚动评估的多数类准确率 0.55，整体上涨率 55.4%。\n- 决策日概率（诊断值，不参与结论）：仅盘面 71.8%；盘面 + 文本 7.7%。\n- 文本特征覆盖率 23.9%（有文本特征的训练日占比）。\n- 说明：滚动评估使用扩展窗口（只用当日之前样本训练），指标只代表这只股票在当前可见历史内的表现；样本量小、新闻稀疏，不能当作泛化准确率或投资依据。 滚动 AUC/准确率未超过“随机/多数类”基线，本模型不参与方向结论，仅作方法链路对照。\n\n| 盘面+文本模型特征 | 标准化系数 |\n| --- | --- |\n| ret1 | -0.5605 |\n| ret5 | -0.2125 |\n| ret20 | -0.1677 |\n| ma_gap_5_20 | +0.4823 |\n| macd_hist_pct | -0.3079 |\n| rsi_centered | +0.2170 |\n| volume_ratio_minus1 | +0.5296 |\n| volatility_20 | -0.1014 |\n| text_score_5d | -0.0083 |\n| text_news_5d | +0.1453 |\n| text_event_balance_5d | -0.4220 |\n\n## 7. 多空辩论\n\n- 生成方式：evidence-debate-v1；LLM 已使用=False。未配置 LLM_API_KEY（或未启用 LLM），本辩论由确定性证据规则生成；配置 OpenAI 兼容接口后会自动调用并由本地校验兜底。\n\n### 多头分析师\n\n- 立场：尽可能找出支持上涨的可追溯证据\n- **场外事件：分红派息（贵州茅台：2026年中期每股派现25.6元 股权登记日为12月17日）**：原文证据：2026年中期权益分派，以总股本12.5亿股为基数，每股派发现金红利25.6元(含税)，共计派发现金红利320.02亿元。股权登记日为2026年12月17日，除权(息)日及现金红利发放日为2026年12月18（2026-12-11 17:06）\n- **场外事件：分红派息（10派256元！600519，分红320亿元，下周四登记！）**：原文证据：10派256元！600519，分红320亿元，下周四登记！（2026-12-11 18:07）\n- **文本情绪偏多：加权指数 +0.31**：样本 10 条，偏多 6 / 偏空 0；文本置信度 1.00，利好事件 6 / 利空事件 0。\n- **盘面信号：短期趋势（MA5/MA20）偏强**：MA5 比 MA20 高 2.69%（信号 +0.54）\n\n### 空头分析师\n\n- 立场：尽可能找出支持下跌或需要警惕的证据\n- **盘面压力：量价配合偏弱**：当日成交量是 20 日均量的 0.89 倍；近 5 日上涨 1.53%（信号 -0.07）\n\n### 裁判 / 风控\n\n- 结论：同向偏多；方向 偏多，下一交易日上涨概率 71.2%（历史上涨基准 54.8%），融合置信度 87%。\n- 依据：文本侧加权情绪 +0.31（样本 10 条，置信度 1.00），盘面侧综合 +0.44（偏强），文本与盘面同向。主结论使用预先设定权重的可解释融合；ML 仅作对照。\n- 观察清单：\n  - 下一交易日能否守住 MA20（1491.02）并放量确认\n  - 窗口内事件的后续公告与兑现情况\n\n## 8. 事件—股价异动关联图谱（事件研究）\n\n- 方法：event-study-abnormal-return-v1；异常收益 = 个股当日涨跌幅 − 基准当日涨跌幅；15:00 后或非交易日发布的消息映射到下一个交易日。该结果只表示事件与盘面异动的同期关联，不能证明因果；窗口内可能有其他未观测因素。\n- 基准：沪深300（SH000300，可用=True）。\n- 汇总：窗口内 10 个事件，|异常收益| ≥ 1.0% 的有 0 个；同向 0 个，反向 0 个；平均 |异常收益| 0.40%。\n\n| 事件时间 | 对应交易日 | 标题 | 情绪 | 事件类型 | 个股涨跌 | 基准涨跌 | 异常收益 | CAR[0,1] | 量比 | 关联判断 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| 2026-12-11 17:06 | 2026-12-14 | [贵州茅台：2026年中期每股派现25.6元 股权登记日为12月17日](https://finance.eastmoney.com/a/202612113953529991.html) | bullish | 分红派息 | -0.14% | +0.21% | -0.36% | -1.14% | 0.67 | 无显著异动 |\n| 2026-12-11 17:42 | 2026-12-14 | [深沪北百元股数量达148只，科创板股票占49.32%](https://finance.eastmoney.com/a/202612113953587555.html) | neutral | 未分类 | -0.14% | +0.21% | -0.36% | -1.14% | 0.67 | 无显著异动 |\n| 2026-12-11 18:07 | 2026-12-14 | [10派256元！600519，分红320亿元，下周四登记！](https://finance.eastmoney.com/a/202612113953596480.html) | bullish | 分红派息 | -0.14% | +0.21% | -0.36% | -1.14% | 0.67 | 无显著异动 |\n| 2026-12-11 20:09 | 2026-12-14 | [每股25.60元，总额320.02亿元！贵州茅台中期分红创三年新高](https://finance.eastmoney.com/a/202612113953707615.html) | bullish | 分红派息 | -0.14% | +0.21% | -0.36% | -1.14% | 0.67 | 无显著异动 |\n| 2026-12-11 23:27 | 2026-12-14 | [晶华微可能被实施重大违法强制退市；贵州茅台中期分红320.02亿元丨公告精选](https://finance.eastmoney.com/a/202612113953910754.html) | bullish | 分红派息 | -0.14% | +0.21% | -0.36% | -1.14% | 0.67 | 无显著异动 |\n| 2026-12-12 00:00 | 2026-12-14 | [贵州茅台2026年中期权益分派实施公告](https://static.cninfo.com.cn/finalpage/2026-12-12/1225720858.PDF) | neutral | 未分类 | -0.14% | +0.21% | -0.36% | -1.14% | 0.67 | 无显著异动 |\n| 2026-12-12 14:22 | 2026-12-14 | [贵州茅台中期分红超320亿元创三年新高，每10股派发现金红利256元](https://finance.eastmoney.com/a/202612123954210572.html) | bullish | 分红派息 | -0.14% | +0.21% | -0.36% | -1.14% | 0.67 | 无显著异动 |\n| 2026-12-14 09:31 | 2026-12-14 | [10股受融资客青睐，净买入超亿元](https://finance.eastmoney.com/a/202612143954484667.html) | neutral | 未分类 | -0.14% | +0.21% | -0.36% | -1.14% | 0.67 | 无显著异动 |\n| 2026-12-14 11:55 | 2026-12-14 | [每股现金红利25.60元！红利质量（931468.CSI）新晋成分股贵州茅台（600519.SH）发布2026年中期权益分派实施公告！](https://stock.eastmoney.com/a/202612143954598679.html) | bullish | 分红派息 | -0.14% | +0.21% | -0.36% | -1.14% | 0.67 | 无显著异动 |\n| 2026-12-14 16:54 | 2026-12-15 | [深沪北百元股数量达148只，电子行业占比最高](https://finance.eastmoney.com/a/202612143954736016.html) | neutral | 未分类 | -0.96% | -0.17% | -0.79% | -0.79% | 0.89 | 无显著异动 |\n\n| 事件类型 | 事件数 | 平均异常收益 | 平均 CAR[0,1] | 同向占比 | 显著事件数 |\n| --- | --- | --- | --- | --- | --- |\n| 分红派息 | 6 | -0.36% | -1.14% | 0% | 0 |\n| 未分类 | 4 | -0.46% | -1.05% | 0% | 0 |\n\n- 图谱边（事件 → 异动交易日）：\n  - 贵州茅台：2026年中期每股派现25.6元 股权登记日为1… → 2026-12-14：异常收益 -0.36%，无显著异动\n  - 深沪北百元股数量达148只，科创板股票占49.32% → 2026-12-14：异常收益 -0.36%，无显著异动\n  - 10派256元！600519，分红320亿元，下周四登记！ → 2026-12-14：异常收益 -0.36%，无显著异动\n  - 每股25.60元，总额320.02亿元！贵州茅台中期分红创… → 2026-12-14：异常收益 -0.36%，无显著异动\n  - 晶华微可能被实施重大违法强制退市；贵州茅台中期分红320.… → 2026-12-14：异常收益 -0.36%，无显著异动\n  - 贵州茅台2026年中期权益分派实施公告 → 2026-12-14：异常收益 -0.36%，无显著异动\n  - 贵州茅台中期分红超320亿元创三年新高，每10股派发现金红… → 2026-12-14：异常收益 -0.36%，无显著异动\n  - 10股受融资客青睐，净买入超亿元 → 2026-12-14：异常收益 -0.36%，无显著异动\n  - 每股现金红利25.60元！红利质量（931468.CSI）… → 2026-12-14：异常收益 -0.36%，无显著异动\n  - 深沪北百元股数量达148只，电子行业占比最高 → 2026-12-15：异常收益 -0.79%，无显著异动\n\n## 9. 风险、局限与复核\n\n### 风险\n\n- 新闻情绪来自规则词典/事件模板，可能误读反讽、否定和长文本语境。\n- 技术指标描述现状，不是未来价格预测。\n- KiT 固定案例未与当前标的/决策时刻对齐，本报告没有把 KiT 指标混入结论。\n- 公开网页行情可能延迟、限流或失败，失败时页面会显示模拟回退标识。\n- 文本/盘面权重为先验设定，未在本报告中重新优化；不同市场状态下最优权重可能变化。\n- ML 对照模型训练样本有限、新闻覆盖率低，滚动指标波动大，不能当作泛化准确率。\n- 事件研究只度量事件与同期异常收益的关联，不能证明因果，也无法排除其他未观测因素。\n\n### 局限\n\n- 单只股票、本地可见的近 6 个月日线；未做跨股票面板或行业中性化。\n- 文本特征只覆盖已入库新闻/公告；未抓取的报道不会出现在样本和情绪指数里。\n- 日线为不复权数据；分红、送转等除权日可能带来价格跳变，需结合公告阅读。\n- 停牌、涨跌停、盘后固定价格交易与财报披露精确时点未单独建模。\n- LLM 默认关闭；只有配置密钥时启用，且 LLM 输出只用于辩论文本，不改变系统计算的数字。\n\n### 复核\n\n- 接口：`GET /api/v1/stocks/{symbol}/fusion?period=1d&range=3M&window_hours=72&decision_time=YYYY-MM-DD HH:MM`\n- 本次请求：`GET /api/v1/stocks/SH600519/fusion?period=1d&range=3M&window_hours=96&decision_time=2026-12-15%2015%3A00`\n- 复核时应同时检查：决定时刻之后的新闻是否全部剔除、日线最后一根是否 ≤ decision_time、训练标签是否只使用 decision_time 之前已知的下一交易日收益。\n\n---\n\n本报告为课程项目自动生成，不构成投资建议；行情来自公开网页接口，文本情绪为规则基线，ML 对照模型样本有限，事件研究只反映同期关联而非因果。"
+}

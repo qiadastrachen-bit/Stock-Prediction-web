@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.indicators import compute_indicators
+from app.fusion.service import build_fusion_report
 from app.intel.adapter import UpstreamError
 from app.intel.service import fetch_and_store, read_intel
 from app.kit import OOS_DEMO_PATH, KitDemoError, load_kit_demo
@@ -169,9 +170,12 @@ class IntelFetchRequest(BaseModel):
 
 app = FastAPI(
     title="纸带 · A 股行情研判终端",
-    version="1.3.0",
+    version="1.4.0",
     default_response_class=UTF8JSONResponse,
-    description="课程演示用 A 股行情与技术指标终端；真实行情失败时回退为明确标识的模拟数据。",
+    description=(
+        "课程演示用 A 股行情、技术指标与场内外融合研判终端；"
+        "真实行情失败时回退为明确标识的模拟数据。"
+    ),
 )
 app.add_middleware(
     CORSMiddleware,
@@ -507,6 +511,49 @@ def stock_alignment(
         raise HTTPException(status_code=422, detail={"message": str(exc)}) from exc
     response.headers["X-Data-Source"] = alignment["sources"]["market"]
     return alignment
+
+
+@app.get("/api/v1/stocks/{symbol}/fusion", summary="生成场内外融合研判（文本量化 + 盘面 + 概率）")
+def stock_fusion(
+    symbol: str,
+    response: Response,
+    period: str = Query("1d", description="1d 或 30m"),
+    range: str = Query("3M", description="1M、3M 或 6M"),
+    window_hours: int = Query(72, ge=1, le=720, description="新闻回看窗口（小时）"),
+    decision_time: str | None = Query(None, description="可选：历史决策时刻 YYYY-MM-DD HH:MM"),
+    use_llm: bool = Query(True, description="配置 LLM_API_KEY 时是否尝试调用 LLM 生成辩论"),
+):
+    if period not in PERIODS:
+        raise HTTPException(
+            status_code=422,
+            detail={"message": "period 仅支持 1d 或 30m", "period": period},
+        )
+    if range not in RANGE_BARS[period]:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "message": "range 仅支持 1M、3M 或 6M",
+                "range": range,
+                "period": period,
+            },
+        )
+    try:
+        fusion = build_fusion_report(
+            symbol,
+            period=period,
+            range_key=range,
+            window_hours=window_hours,
+            decision_time=decision_time,
+            use_llm=use_llm,
+        )
+    except UnknownSymbolError as exc:
+        raise _not_found(exc.symbol) from exc
+    except MarketUnavailableError as exc:
+        raise _market_unavailable(symbol, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail={"message": str(exc)}) from exc
+    response.headers["X-Data-Source"] = fusion["sources"]["market"]
+    return fusion
 
 
 @app.post("/api/intel/fetch", summary="抓取并入库场外信息")

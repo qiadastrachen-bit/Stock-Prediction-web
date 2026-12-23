@@ -27,6 +27,7 @@ const state = {
   kit: null,
   kitCase: "baseline",
   report: null,
+  fusion: null,
   reportDecisionTime: "",
   alignment: null,
 };
@@ -40,6 +41,7 @@ let activeIndex = null;
 let lastDrawKey = "";
 let dataVersion = 0;
 let reportToken = 0;
+let fusionToken = 0;
 let alignmentToken = 0;
 let alignmentChartMeta = null;
 let suggestTimer = 0;
@@ -109,6 +111,20 @@ const reportStatus = document.querySelector("#report-status");
 const reportSummary = document.querySelector("#report-summary");
 const reportBody = document.querySelector("#report-body");
 const reportDownload = document.querySelector("#report-download");
+const fusionButton = document.querySelector("#fusion-button");
+const fusionStatus = document.querySelector("#fusion-status");
+const fusionSummary = document.querySelector("#fusion-summary");
+const fusionCards = document.querySelector("#fusion-cards");
+const fusionContrib = document.querySelector("#fusion-contrib");
+const fusionContribBars = document.querySelector("#fusion-contrib-bars");
+const fusionContribNote = document.querySelector("#fusion-contrib-note");
+const fusionDebate = document.querySelector("#fusion-debate");
+const fusionGraphPanel = document.querySelector("#fusion-graph-panel");
+const fusionGraph = document.querySelector("#fusion-graph");
+const fusionGraphNote = document.querySelector("#fusion-graph-note");
+const fusionMl = document.querySelector("#fusion-ml");
+const fusionBody = document.querySelector("#fusion-body");
+const fusionDownload = document.querySelector("#fusion-download");
 const alignmentSection = document.querySelector("#alignment");
 const alignmentRefresh = document.querySelector("#alignment-refresh");
 const alignmentStatus = document.querySelector("#alignment-status");
@@ -1092,6 +1108,7 @@ async function loadSymbol(symbol) {
   historyToken += 1;
   predictionToken += 1;
   resetReport();
+  resetFusion();
   resetAlignment();
   state.symbol = code;
   input.value = code;
@@ -1281,7 +1298,7 @@ function intelArticleLink(item) {
   return title;
 }
 
-const SENTIMENT_LABELS = { bullish: "偏多", bearish: "偏空", neutral: "中性" };
+const SENTIMENT_LABELS = { bullish: "偏多", bearish: "偏空", neutral: "中性", no_sample: "无样本" };
 const SENTIMENT_METHODS = { "rule-lexicon-event-v1": "规则基线" };
 
 function renderSentimentSummary(index) {
@@ -1496,6 +1513,477 @@ function downloadReport() {
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = `${data.symbol}_report_${stamp}.md`;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+function resetFusion() {
+  fusionToken += 1;
+  state.fusion = null;
+  fusionStatus.className = "fusion-status";
+  fusionStatus.textContent = "点击生成当前标的的场内外综合分析。";
+  fusionButton.disabled = false;
+  fusionSummary.replaceChildren();
+  fusionSummary.hidden = true;
+  fusionCards.replaceChildren();
+  fusionCards.hidden = true;
+  fusionContrib.hidden = true;
+  fusionContribBars.replaceChildren();
+  fusionContribNote.textContent = "";
+  fusionDebate.hidden = true;
+  fusionDebate.replaceChildren();
+  fusionGraphPanel.hidden = true;
+  fusionGraph.replaceChildren();
+  fusionGraphNote.textContent = "";
+  fusionMl.hidden = true;
+  fusionMl.replaceChildren();
+  fusionBody.textContent = "";
+  fusionBody.hidden = true;
+  fusionDownload.hidden = true;
+}
+
+function fusionCard(title, value, detail, tone = "") {
+  const card = document.createElement("div");
+  card.className = "fusion-card";
+  const heading = document.createElement("h3");
+  heading.textContent = title;
+  const strong = document.createElement("strong");
+  strong.textContent = value;
+  if (tone) strong.classList.add(`is-${tone}`);
+  const paragraph = document.createElement("p");
+  paragraph.textContent = detail;
+  card.append(heading, strong, paragraph);
+  return card;
+}
+
+function fusionTone(value) {
+  const number = Number(value);
+  if (number > 0) return "up";
+  if (number < 0) return "down";
+  return "flat";
+}
+
+function renderFusionContributions(fusion) {
+  fusionContribBars.replaceChildren();
+  const contributions = fusion.contributions || [];
+  const maxAbs = Math.max(0.0001, ...contributions.map((item) => Math.abs(Number(item.contribution) || 0)));
+  for (const item of contributions) {
+    const contribution = Number(item.contribution) || 0;
+    const row = document.createElement("div");
+    row.className = "fusion-bar-row";
+    const label = document.createElement("span");
+    label.className = "fusion-bar-label";
+    label.textContent = `${item.label}（权重 ${Math.round((Number(item.weight) || 0) * 100)}%）`;
+    const track = document.createElement("div");
+    track.className = "fusion-bar-track";
+    const bar = document.createElement("i");
+    bar.className = `fusion-bar ${contribution >= 0 ? "is-positive" : "is-negative"}`;
+    bar.style.width = `${Math.min(50, (Math.abs(contribution) / maxAbs) * 50)}%`;
+    if (contribution >= 0) bar.style.left = "50%";
+    else bar.style.right = "50%";
+    track.append(bar);
+    const value = document.createElement("span");
+    value.className = "fusion-bar-value";
+    value.textContent = `${contribution >= 0 ? "+" : ""}${contribution.toFixed(4)}`;
+    row.append(label, track, value);
+    fusionContribBars.append(row);
+  }
+  fusionContribNote.textContent = `${fusion.formula}。${fusion.note}`;
+  fusionContrib.hidden = false;
+}
+
+function fusionDebateSide(side, kind) {
+  const card = document.createElement("div");
+  card.className = `fusion-debate-card is-${kind}`;
+  const heading = document.createElement("h3");
+  heading.textContent = side.role || kind;
+  const stance = document.createElement("p");
+  stance.className = "fusion-stance";
+  stance.textContent = side.stance || "";
+  const list = document.createElement("ul");
+  for (const point of side.points || []) {
+    const item = document.createElement("li");
+    const claim = document.createElement("strong");
+    claim.textContent = point.claim || "";
+    const evidence = document.createElement("span");
+    evidence.textContent = point.evidence || "";
+    item.append(claim, evidence);
+    list.append(item);
+  }
+  card.append(heading, stance, list);
+  return card;
+}
+
+function renderFusionDebate(debate) {
+  fusionDebate.replaceChildren();
+  const head = document.createElement("div");
+  head.className = "fusion-debate-head";
+  const title = document.createElement("h3");
+  title.textContent = "多空辩论";
+  const method = document.createElement("span");
+  method.className = "fusion-panel-badge";
+  method.textContent = `${debate.method || "规则辩论"} · LLM ${debate.llm_used ? "已使用" : "未使用"}`;
+  head.append(title, method);
+  const grid = document.createElement("div");
+  grid.className = "fusion-debate-grid";
+  grid.append(
+    fusionDebateSide(debate.bull || {}, "bull"),
+    fusionDebateSide(debate.bear || {}, "bear"),
+  );
+  const referee = document.createElement("div");
+  referee.className = "fusion-debate-card is-referee";
+  const refereeTitle = document.createElement("h3");
+  refereeTitle.textContent = (debate.referee && debate.referee.role) || "裁判 / 风控";
+  const verdict = document.createElement("p");
+  verdict.className = "fusion-stance";
+  verdict.textContent = `结论：${(debate.referee && debate.referee.verdict) || ""}`;
+  const reason = document.createElement("p");
+  reason.className = "fusion-stance";
+  reason.textContent = `依据：${(debate.referee && debate.referee.reason) || ""}`;
+  const watch = document.createElement("ul");
+  for (const item of ((debate.referee && debate.referee.watch) || [])) {
+    const li = document.createElement("li");
+    li.textContent = item;
+    watch.append(li);
+  }
+  referee.append(refereeTitle, verdict, reason, watch);
+  grid.append(referee);
+  fusionDebate.append(head, grid);
+  if (debate.llm_note) {
+    const note = document.createElement("p");
+    note.className = "fusion-panel-note";
+    note.textContent = debate.llm_note;
+    fusionDebate.append(note);
+  }
+  fusionDebate.hidden = false;
+}
+
+function svgElement(tag, attributes = {}, text = "") {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(attributes)) {
+    if (value !== undefined && value !== null) node.setAttribute(key, String(value));
+  }
+  if (text) node.textContent = text;
+  return node;
+}
+
+function truncateText(value, limit) {
+  const text = String(value || "");
+  return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
+}
+
+function renderFusionGraph(causal) {
+  fusionGraph.replaceChildren();
+  const graph = causal.graph || { nodes: [], edges: [] };
+  const events = (graph.nodes || []).filter((node) => node.type === "event");
+  const markets = (graph.nodes || []).filter((node) => node.type === "market");
+  if (!events.length) {
+    const empty = document.createElement("p");
+    empty.className = "fusion-panel-note";
+    empty.textContent = "回看窗口内没有可对齐的新闻事件。";
+    fusionGraph.append(empty);
+    fusionGraphNote.textContent = causal.note || "";
+    fusionGraphPanel.hidden = false;
+    return;
+  }
+  const rowHeight = 64;
+  const top = 58;
+  const width = 960;
+  const height = top + Math.max(events.length, markets.length) * rowHeight + 18;
+  const svg = svgElement("svg", {
+    viewBox: `0 0 ${width} ${height}`,
+    role: "img",
+    "aria-label": "新闻事件与股价异动关联图",
+  });
+  svg.append(
+    svgElement("text", { x: 20, y: 26, class: "graph-title" }, "场外事件（窗口内）"),
+    svgElement("text", { x: 650, y: 26, class: "graph-title" }, "盘面异动（对应交易日）"),
+  );
+  const eventY = new Map();
+  events.forEach((node, index) => eventY.set(node.id, top + index * rowHeight + 24));
+  const marketY = new Map();
+  markets.forEach((node, index) => marketY.set(node.id, top + index * rowHeight + 24));
+
+  for (const edge of graph.edges || []) {
+    const sourceY = eventY.get(edge.source);
+    const targetY = marketY.get(edge.target);
+    if (sourceY === undefined || targetY === undefined) continue;
+    const sourceNode = events.find((node) => node.id === edge.source);
+    const targetNode = markets.find((node) => node.id === edge.target);
+    const sentiment = sourceNode ? sourceNode.sentiment_label : "neutral";
+    let stroke = COLOR.flat;
+    if (edge.association === "同向异动") stroke = sentiment === "bullish" ? COLOR.up : COLOR.down;
+    else if (edge.association === "反向异动") stroke = "#e2b15a";
+    const path = svgElement("path", {
+      d: `M 292 ${sourceY} C 460 ${sourceY}, 480 ${targetY}, 648 ${targetY}`,
+      fill: "none",
+      stroke,
+      "stroke-width": Math.min(3, 1.1 + Math.abs(Number(edge.weight) || 0) / 6),
+      "stroke-opacity": edge.association === "无显著异动" ? 0.45 : 0.85,
+      "stroke-dasharray": edge.association === "无显著异动" ? "4 5" : "",
+    });
+    path.append(
+      svgElement(
+        "title",
+        {},
+        `${sourceNode ? sourceNode.label : "事件"} → ${targetNode ? targetNode.date : "交易日"}：`
+          + `${edge.association || ""}，|异常收益| ${Math.abs(Number(edge.weight) || 0).toFixed(2)}%`,
+      ),
+    );
+    svg.append(path);
+  }
+
+  for (const node of events) {
+    const y = eventY.get(node.id);
+    const group = svgElement("g", { class: "graph-node graph-event" });
+    const tone = node.sentiment_label === "bullish" ? "up" : (node.sentiment_label === "bearish" ? "down" : "flat");
+    group.append(
+      svgElement("rect", {
+        x: 20,
+        y: y - 23,
+        width: 272,
+        height: 46,
+        rx: 4,
+        fill: tone === "up" ? "rgba(255,92,97,0.10)" : (tone === "down" ? "rgba(47,191,113,0.10)" : "rgba(154,163,181,0.08)"),
+        stroke: tone === "up" ? "rgba(255,92,97,0.55)" : (tone === "down" ? "rgba(47,191,113,0.55)" : "rgba(154,163,181,0.4)"),
+      }),
+      svgElement("text", { x: 30, y: y - 5, class: "graph-node-title" }, truncateText(node.label, 24)),
+      svgElement(
+        "text",
+        { x: 30, y: y + 14, class: "graph-node-sub" },
+        `${(node.time || "").slice(5, 16)} · ${SENTIMENT_LABELS[node.sentiment_label] || node.sentiment_label || ""}`,
+      ),
+    );
+    group.append(
+      svgElement("title", {}, `${node.label || ""}\n事件类型：${(node.event_types || []).join("、")}\n异常收益：${node.abnormal_return_percent}%`),
+    );
+    svg.append(group);
+  }
+
+  for (const node of markets) {
+    const y = marketY.get(node.id);
+    const tone = fusionTone(node.abnormal_return_percent);
+    const group = svgElement("g", { class: "graph-node graph-market" });
+    group.append(
+      svgElement("rect", {
+        x: 648,
+        y: y - 23,
+        width: 292,
+        height: 46,
+        rx: 4,
+        fill: tone === "up" ? "rgba(255,92,97,0.10)" : (tone === "down" ? "rgba(47,191,113,0.10)" : "rgba(154,163,181,0.08)"),
+        stroke: tone === "up" ? "rgba(255,92,97,0.55)" : (tone === "down" ? "rgba(47,191,113,0.55)" : "rgba(154,163,181,0.4)"),
+      }),
+      svgElement("text", { x: 658, y: y - 5, class: "graph-node-title" }, `${node.date} 异常收益 ${fmtSigned(node.abnormal_return_percent)}%`),
+      svgElement(
+        "text",
+        { x: 658, y: y + 14, class: "graph-node-sub" },
+        `个股 ${fmtSigned(node.stock_return_percent)}% · 量比 ${node.volume_ratio_20 == null ? "—" : fmt(node.volume_ratio_20)}`,
+      ),
+    );
+    group.append(svgElement("title", {}, `${node.date}\n个股涨跌：${node.stock_return_percent}%\n异常收益：${node.abnormal_return_percent}%`));
+    svg.append(group);
+  }
+  fusionGraph.append(svg);
+  const summary = causal.summary || {};
+  fusionGraphNote.textContent =
+    `${causal.note || ""} 窗口内 ${summary.event_count || 0} 个事件，`
+    + `|异常收益| ≥ ${Number(causal.threshold_percent || 0).toFixed(1)}% 的有 ${summary.significant_count || 0} 个。`;
+  fusionGraphPanel.hidden = false;
+}
+
+function fusionMetricCell(value) {
+  return value == null ? "—" : String(value);
+}
+
+function renderFusionMl(ml) {
+  fusionMl.replaceChildren();
+  const heading = document.createElement("h3");
+  heading.textContent = "机器学习融合对照（纯 Python 逻辑回归）";
+  fusionMl.append(heading);
+  if (!ml || !ml.available) {
+    const note = document.createElement("p");
+    note.className = "fusion-panel-note";
+    note.textContent = (ml && ml.reason) || "ML 对照模型当前不可用。";
+    fusionMl.append(note);
+    fusionMl.hidden = false;
+    return;
+  }
+  const training = ml.training || {};
+  const summary = document.createElement("p");
+  summary.className = "fusion-panel-note";
+  summary.textContent =
+    `训练 ${training.samples} 条（${training.start} ~ ${training.end}），预测日 ${training.prediction_date}；`
+    + `文本特征覆盖率 ${fmtPct(ml.text_coverage, 1)}；滚动可用性：${ml.usable ? "是" : "否"}。`
+    + `${ml.usable ? "" : " 模型未超过随机/多数类基线，不参与方向结论，仅作方法链路对照。"}`;
+  fusionMl.append(summary);
+  const table = document.createElement("table");
+  table.className = "fusion-ml-table";
+  const thead = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  for (const label of ["对照模型", "滚动样本", "准确率", "AUC", "Brier"]) {
+    const th = document.createElement("th");
+    th.textContent = label;
+    headRow.append(th);
+  }
+  thead.append(headRow);
+  const tbody = document.createElement("tbody");
+  const walk = ml.walk_forward || {};
+  for (const [name, metrics] of [["仅盘面", walk.market_only], ["盘面 + 文本", walk.text_market]]) {
+    const row = document.createElement("tr");
+    for (const value of [
+      name,
+      fusionMetricCell(metrics && metrics.samples),
+      fusionMetricCell(metrics && metrics.accuracy),
+      fusionMetricCell(metrics && metrics.auc),
+      fusionMetricCell(metrics && metrics.brier),
+    ]) {
+      const td = document.createElement("td");
+      td.textContent = value;
+      row.append(td);
+    }
+    tbody.append(row);
+  }
+  table.append(thead, tbody);
+  fusionMl.append(table);
+  const prediction = ml.prediction || {};
+  const probabilities = document.createElement("p");
+  probabilities.className = "fusion-panel-note";
+  probabilities.textContent =
+    `决策日上涨概率：仅盘面 ${fmtPct(prediction.market_only_probability_up, 1)}；`
+    + `盘面 + 文本 ${fmtPct(prediction.text_market_probability_up, 1)}。${ml.note || ""}`;
+  fusionMl.append(probabilities);
+  fusionMl.hidden = false;
+}
+
+function renderFusion(data) {
+  fusionStatus.className = "fusion-status";
+  fusionStatus.textContent =
+    `已生成 · 决策时刻 ${data.decision_time} · 新闻纳入 ${data.alignment.included_count} 条 · `
+    + `上涨概率 ${fmtPct(data.fusion.probability_up, 1)}`;
+  const chips = [
+    reportChip(data.mode === "historical" ? "历史回看" : "当前快照"),
+    reportChip(`行情 ${data.sources.market}${data.sources.market_is_mock ? " / 模拟" : ""}`, data.sources.market_is_mock ? "warn" : ""),
+    reportChip(`融合 ${data.fusion.label}`),
+    reportChip(`置信度 ${data.fusion.confidence_label}`),
+    reportChip(data.kit.used_in_conclusion ? "KiT 已对齐" : "KiT 未对齐", data.kit.used_in_conclusion ? "" : "warn"),
+    reportChip(data.debate.llm_used ? "LLM 辩论" : "规则辩论"),
+  ];
+  fusionSummary.replaceChildren(...chips);
+  fusionSummary.hidden = false;
+
+  const directionTone = data.fusion.direction.includes("偏多") ? "up" : (data.fusion.direction.includes("偏空") ? "down" : "flat");
+  const text = data.text_features;
+  const market = data.market_features;
+  const causal = data.causal_graph;
+  const ml = data.ml;
+  const cards = [
+    fusionCard(
+      "下一交易日上涨概率",
+      fmtPct(data.fusion.probability_up, 1),
+      `历史基准 ${fmtPct(data.fusion.base_rate_up, 1)} · 方向 ${data.fusion.direction} · 置信度 ${data.fusion.confidence_label}`,
+      directionTone,
+    ),
+    fusionCard(
+      "融合分",
+      fmtSigned(data.fusion.score),
+      `文本×置信度 ${fmtSigned(data.fusion.text_effective_score)} · 盘面 ${fmtSigned(data.fusion.market_score)}`,
+      fusionTone(data.fusion.score),
+    ),
+    fusionCard(
+      "场外文本指数",
+      fmtSigned(text.score),
+      `样本 ${text.sample_count} 条 · 置信度 ${fmt(Math.round(text.confidence * 100) / 100)} · ${SENTIMENT_LABELS[text.label] || text.label}`,
+      text.label === "bullish" ? "up" : (text.label === "bearish" ? "down" : "flat"),
+    ),
+    fusionCard(
+      "场内盘面评分",
+      fmtSigned(market.score),
+      `${market.bias} · 收盘 ${fmt(market.close)} · 20 日 ${fmtPct(market.returns["20d"], 1, true)}`,
+      market.score > 0 ? "up" : (market.score < 0 ? "down" : "flat"),
+    ),
+    fusionCard(
+      "事件—异动",
+      `${causal.summary.significant_count}/${causal.summary.event_count}`,
+      `显著事件 / 全部事件 · 平均 |异常收益| ${fmt(causal.summary.mean_abs_abnormal_return_percent)}%`,
+      causal.summary.significant_count ? "up" : "flat",
+    ),
+  ];
+  if (ml && ml.available) {
+    cards.push(
+      fusionCard(
+        "ML 对照（盘面+文本）",
+        ml.usable ? fmtPct(ml.prediction.text_market_probability_up, 1) : "未采用",
+        ml.usable
+          ? `仅盘面 ${fmtPct(ml.prediction.market_only_probability_up, 1)} · 可用于方向对照`
+          : `未超过随机/多数类基线；诊断概率 ${fmtPct(ml.prediction.market_only_probability_up, 1)} / ${fmtPct(ml.prediction.text_market_probability_up, 1)}`,
+        ml.usable ? "flat" : "warn",
+      ),
+    );
+  }
+  if (data.kit.used_in_conclusion) {
+    cards.push(
+      fusionCard(
+        "KiT 多路径评分",
+        fmtSigned(data.fusion.kit_score),
+        `权重 ${Math.round((data.fusion.weights.kit || 0) * 100)}% · K=${data.kit.case.k_paths} · ${data.kit.case.in_sample ? "样本内" : "样本外"}`,
+        fusionTone(data.fusion.kit_score),
+      ),
+    );
+  }
+  fusionCards.replaceChildren(...cards);
+  fusionCards.hidden = false;
+  renderFusionContributions(data.fusion);
+  renderFusionDebate(data.debate);
+  renderFusionGraph(causal);
+  renderFusionMl(ml);
+  fusionBody.textContent = data.markdown || "";
+  fusionBody.hidden = false;
+  fusionDownload.hidden = false;
+}
+
+async function loadFusion() {
+  if (!state.symbol) return;
+  const token = ++fusionToken;
+  fusionButton.disabled = true;
+  fusionStatus.className = "fusion-status";
+  fusionStatus.textContent = `正在生成 ${state.symbol} 的场内外融合研判…`;
+  try {
+    const params = new URLSearchParams({ period: state.period, range: state.range, window_hours: "72" });
+    if (state.reportDecisionTime) params.set("decision_time", state.reportDecisionTime);
+    const data = await api(`/api/v1/stocks/${encodeURIComponent(state.symbol)}/fusion?${params}`);
+    if (token !== fusionToken) return;
+    state.fusion = data;
+    renderFusion(data);
+  } catch (error) {
+    if (token !== fusionToken) return;
+    state.fusion = null;
+    fusionSummary.hidden = true;
+    fusionCards.hidden = true;
+    fusionContrib.hidden = true;
+    fusionDebate.hidden = true;
+    fusionGraphPanel.hidden = true;
+    fusionMl.hidden = true;
+    fusionBody.hidden = true;
+    fusionDownload.hidden = true;
+    fusionStatus.className = "fusion-status is-error";
+    fusionStatus.textContent = error.message || "融合研判生成失败，请稍后重试。";
+  } finally {
+    if (token === fusionToken) fusionButton.disabled = false;
+  }
+}
+
+function downloadFusion() {
+  const data = state.fusion;
+  if (!data) return;
+  const stamp = String(data.decision_time || "").replace(/[^0-9]/g, "");
+  const blob = new Blob([data.markdown || ""], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${data.symbol}_fusion_${stamp}.md`;
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
@@ -2205,6 +2693,7 @@ rangeButtons.forEach((button) => {
   button.addEventListener("click", () => {
     if (button.dataset.range === state.range || !state.quote) return;
     resetReport();
+    resetFusion();
     loadHistory(button.dataset.range);
   });
 });
@@ -2213,6 +2702,7 @@ periodButtons.forEach((button) => {
   button.addEventListener("click", async () => {
     if (button.dataset.period === state.period || !state.quote) return;
     resetReport();
+    resetFusion();
     state.period = button.dataset.period;
     activeIndex = null;
     syncPeriodButtons();
@@ -2258,6 +2748,8 @@ canvas.addEventListener("pointerleave", (event) => {
 
 reportButton.addEventListener("click", loadReport);
 reportDownload.addEventListener("click", downloadReport);
+fusionButton.addEventListener("click", loadFusion);
+fusionDownload.addEventListener("click", downloadFusion);
 alignmentRefresh.addEventListener("click", loadAlignment);
 alignmentChartCanvas.addEventListener("mousemove", showAlignmentChartTip);
 alignmentChartCanvas.addEventListener("mouseleave", () => {
@@ -2303,9 +2795,12 @@ loadBoard();
 renderIntel();
 loadKitDemo();
 loadSymbol(params.get("symbol") || DEFAULT_SYMBOL).then(() => {
-  if (params.get("report") === "1" && state.quote) {
-    state.reportDecisionTime = params.get("decision_time") || "";
-    loadAlignment();
-    loadReport().then(scrollToHashTarget);
-  }
+  state.reportDecisionTime = params.get("decision_time") || "";
+  if (!state.quote) return;
+  const wantsReport = params.get("report") === "1";
+  const wantsFusion = params.get("fusion") === "1";
+  if (!wantsReport && !wantsFusion) return;
+  loadAlignment();
+  if (wantsReport) loadReport().then(scrollToHashTarget);
+  if (wantsFusion) loadFusion().then(scrollToHashTarget);
 });
