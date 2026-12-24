@@ -2,6 +2,8 @@
 
 这里的 Markdown / JSON 均由阶段四融合接口的同一套代码自动生成（`app/fusion/service.py`），没有手工改写正文。生成时使用真实新浪行情/日线和本地已入库的真实新闻；`decision_time` 之后的数据全部截断。
 
+线上部署：`http://bupt.ibyteai.com:22949/`（2026-12-24 更新为阶段四 V3）；主报告对应的动态接口为 `/api/v1/stocks/SH600519/fusion?period=1d&range=3M&window_hours=96&decision_time=2026-12-15%2015%3A00`。
+
 ![场内外融合研判界面（SH600519 · 2026-12-15 15:00）](fusion_ui.png)
 
 | 案例 | 参数 | 关键结果 | 用途 |

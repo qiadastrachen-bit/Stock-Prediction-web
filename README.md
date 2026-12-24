@@ -15,7 +15,7 @@ short_description: 查看 A 股真实行情、技术指标、新闻情绪与自�
 
 > **阶段三 V2（审核整改）**：在 V1 真实行情+指标之上，修复 1d/1M 指标窗口，新增规则版 P2 新闻情绪/事件/证据和 P4 自动研判报告（decision_time 对齐、防未来新闻）。KiT 在固定样本内案例之外，新增 `300260.SZ / 2026-12-08 15:00` 样本外预计算案例；报告可在该 decision_time 对齐行情、新闻与 KiT。普通实时 KiT 仍未运行；22949 已切换为用户级 systemd + linger 自启（2026-12-15 授权后启用）。旧阶段二版本可通过 GitHub 提交 `d93d0ed0b48129e11697786da0dde59b88c8e3b1` 回滚。
 
-> **阶段四 V3（场内外融合）**：新增 `app/fusion/` 与 `GET /api/v1/stocks/{symbol}/fusion`，把回看窗口内的场外文本（加权情绪、利好/利空事件、原文证据）与 decision_time 之前已完成的日线盘面（收益、均线、MACD、RSI、量比、波动率）对齐，输出可解释融合分、下一交易日上涨概率、特征贡献、多空分析师辩论和事件研究关联图谱；另用纯 Python 逻辑回归做“仅盘面 vs 盘面+文本”的滚动对照。文本侧沿用阶段二规则情绪，LLM 仅作为可选辩论增强（配置 `LLM_API_KEY` 时启用，失败自动回退规则版）。示例报告见 [docs/examples/stage4/README.md](docs/examples/stage4/README.md)。
+> **阶段四 V3（场内外融合）**：新增 `app/fusion/` 与 `GET /api/v1/stocks/{symbol}/fusion`，把回看窗口内的场外文本（加权情绪、利好/利空事件、原文证据）与 decision_time 之前已完成的日线盘面（收益、均线、MACD、RSI、量比、波动率）对齐，输出可解释融合分、下一交易日上涨概率、特征贡献、多空分析师辩论和事件研究关联图谱；另用纯 Python 逻辑回归做“仅盘面 vs 盘面+文本”的滚动对照。文本侧沿用阶段二规则情绪，LLM 仅作为可选辩论增强（配置 `LLM_API_KEY` 时启用，失败自动回退规则版）。示例报告见 [docs/examples/stage4/README.md](docs/examples/stage4/README.md)。V3 已于 2026-12-24 部署到 22949，62 项测试通过。
 
 真实行情不可用（或显式设置 `MARKET_PROVIDER=mock`）时，接口和页面会明确回退为“模拟行情 / DEMO”，不会只用真实源标签展示模拟数字。数据源、缓存和回退约束见 [docs/REAL_DATA_SOURCE.md](docs/REAL_DATA_SOURCE.md)。
 
@@ -186,7 +186,7 @@ $env:LLM_ENABLED="0"
 
 - 阶段四新增 12 项测试，覆盖融合接口结构、防未来（历史 decision_time 后新闻剔除、文本权重归零）、无新闻仍可给盘面概率、KiT 分支、事件研究映射/异常收益、逻辑回归确定性与 AUC、LLM 失败回退与成功校验；全量 62 项测试通过。
 - 边界：日线不复权；文本覆盖率受已入库新闻限制；ML 样本少且目前未超过基线；LLM 默认关闭；本阶段没有把实时 LLM 生成结果混入系统计算的数字。详细说明见 [docs/阶段四_场内外融合说明.md](docs/阶段四_场内外融合说明.md)。
-- 交付范围：本阶段按“极简交付”更新本地代码、示例报告与文档，未改动生产服务器 22949 上的阶段三 V2 服务；阶段四代码已推送到 GitHub `main`（commit `2fb1bd0`）。部署时上传 `app/`、`scripts/`、`tests/`、`docs/` 后按既有 systemd 方式重启即可。
+- 交付范围：阶段四代码已推送到 GitHub `main`（功能提交 `2fb1bd0`，部署记录见后续提交），并已于 2026-12-24 部署到生产服务器 22949；部署前备份见服务器 `backup_stage3_20261224-032821.tar.gz`。部署时上传 `app/`、`scripts/`、`tests/`、`docs/`、`README.md` 和 `data/stock_intel.sqlite`，停止服务、解压、通过 62 项测试后重新启动 `stock-web.service`。
 
 ### 22949 重启自启（已启用）
 
@@ -307,14 +307,16 @@ CUDA_VISIBLE_DEVICES=0 python eval/infer_for_pred.py \
 
 再用 `scripts/build_kit_demo.py --run-dir kit/results/infer_for_pred_oos --output data/kit/demo_oos.json --kit-root kit --code 300260.SZ --scale 30m --dataset-repository sina_public_api --dataset-commit sina-2026-12-15 --computed-on=server_GPU_recent_Sina_30m` 转成 Web JSON。实际推理耗时约 64 秒。
 
-## 服务器部署状态（2026-12-15）
+## 服务器部署状态（2026-12-24 更新）
 
-- 服务器 Web：`/home/s2024212949`，内部监听 22949；外部入口 `http://bupt.ibyteai.com:22949/`。当前服务器为阶段三 V2；服务器上 50 项测试通过，真实报价、日线/30m `/history`、1d/1M `/indicators`、`/report`、`/alignment`、`/api/intel`（带情绪/证据）、基线/OOS KiT 案例、对齐报告和静态资源均返回 200。
+- 服务器 Web：`/home/s2024212949`，内部监听 22949；外部入口 `http://bupt.ibyteai.com:22949/`。当前服务器为**阶段四 V3**；2026-12-24 部署后服务器上 62 项测试通过，真实报价、日线/30m `/history`、1d/1M `/indicators`、`/report`、`/fusion`、`/alignment`、`/api/intel`（带情绪/证据）、基线/OOS KiT 案例、对齐报告和静态资源均返回 200。
+- 阶段四部署验证：在服务器停止 `stock-web.service` 后解压 `stage4_deploy.tar.gz`，62 项测试通过后启动；`/api/v1/stocks/SH600519/fusion`（`decision_time=2026-12-15 15:00`、窗口 96h）返回 200，文本样本 10 条、加权情绪 +0.31、融合概率 70.9%（6M 窗口随日期滚动，与示例报告 71.2% 略有差异）；`SZ300260` 的 2026-12-08 KiT 对齐分支正常（KiT 权重 25%）；外部 `/health` 200，Playwright 打开页面无控制台错误。
+- 数据：服务器 `data/stock_intel.sqlite` 已用本地更完整的快照更新为 90 条（600519 60 条、300260 30 条）；本地快照是服务器旧库（60 条）的严格超集，未删除服务器原有记录。部署前备份：`backup_stage3_20261224-032821.tar.gz`。
 - 服务器 KiT GPU 环境：`/home/s2024212949/kit-venv`（Python 3.10.12、torch 2.5.1+cu121；检测到 2 张 RTX 2080 Ti），代码在 `/home/s2024212949/kit`（commit `78c77f9…`）；固定案例用 CUDA/bf16、K=16、steps=32 复算耗时 36.3s，输出到 `kit/results/infer_for_pred_baseline_v0_server_gpu`。OOS 案例用 CUDA/bf16、K=16、steps=32，数据根为 `kit/data_oos`（新浪 30m 1056 根），耗时约 64s，输出到 `kit/results/infer_for_pred_oos`；页面 API 读取 `data/kit/demo_oos.json`。
-- 外部访问：`http://bupt.ibyteai.com:22949/?symbol=SH600519#intel`。2026-12-15 由老师指定端口 22949；V2 已从本机验证真实行情、1M 指标上下文（MA60/MACD 非空）、`/api/intel` 的 30 条真实新闻/公告及情绪证据、`/report` 自动报告、OOS KiT 案例以及 `SZ300260` 在 `2026-12-08 15:00` 的历史对齐报告（`KiT 已对齐`、`in_sample=false`），外部访问验证通过。
+- 外部访问：`http://bupt.ibyteai.com:22949/?symbol=SH600519#intel`；阶段四入口 `http://bupt.ibyteai.com:22949/?symbol=SH600519&fusion=1&decision_time=2026-12-15%2015%3A00&range=3M&period=1d#fusion`。2026-12-15 由老师指定端口 22949；V3 已从本机验证真实行情、`/api/intel`、`/report`、`/fusion`、OOS KiT 案例，以及 `SZ300260` 在 `2026-12-08 15:00` 的对齐报告（`KiT 已对齐`、`in_sample=false`），外部访问验证通过。
 - 当前只有一个 Uvicorn 进程（22949），由用户级 systemd unit `stock-web.service` 管理；`Linger=yes`，服务器启动后可按系统策略拉起。`scripts/start_server.sh` 保留为手动 fallback，发现 systemd 已启用时会拒绝覆盖。
-- 只保留最新版：Web 代码（根目录）、Web `.venv`、KiT GPU 环境（`kit/`、`kit-venv/`）、数据和运行日志。旧的重复 `stage3` 目录、阶段二旧代码、`server.log` 备份、pip/Matplotlib/NVIDIA 缓存及空的 tunnel 下载目录已清理。
-- GitHub 与历史地址：`https://github.com/qiadastrachen-bit/Stock-Prediction-web`；本仓库 `main` 保存阶段三 V2 的 Web 代码、测试、真实行情 fixture、P2/P4 文档、`data/kit/demo.json` 与 `demo_oos.json`，不包含 KiT 模型/权重、行情缓存或服务器专用运行文件。旧阶段二可从提交 `d93d0ed0b48129e11697786da0dde59b88c8e3b1` 回滚。原 Hugging Face 网页 `https://mrianda-stock-quote-demo.hf.space`，本次未修改该 Space。
+- 只保留最新版：Web 代码（根目录）、Web `.venv`、KiT GPU 环境（`kit/`、`kit-venv/`）、数据和运行日志。旧的重复 `stage3` 目录、阶段二旧代码、`server.log` 备份、pip/Matplotlib/NVIDIA 缓存及空的 tunnel 下载目录已清理；本次仅保留阶段三回滚包 `backup_stage3_20261224-032821.tar.gz` 和部署包 `stage4_deploy.tar.gz`。
+- GitHub 与历史地址：`https://github.com/qiadastrachen-bit/Stock-Prediction-web`；本仓库 `main` 保存阶段四 V3 的 Web 代码、融合模块、测试、真实行情 fixture、P2/P4 文档、阶段四示例报告、`data/kit/demo.json` 与 `demo_oos.json`，不包含 KiT 模型/权重、行情缓存或服务器专用运行文件。阶段四功能提交 `2fb1bd0`，回滚点 `c8721f8`；旧阶段二可从提交 `d93d0ed0b48129e11697786da0dde59b88c8e3b1` 回滚。原 Hugging Face 网页 `https://mrianda-stock-quote-demo.hf.space`，本次未修改该 Space。
 
 ## 目录
 
